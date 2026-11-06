@@ -1,0 +1,90 @@
+/**
+ * Design tokens — "Freeform-inspired" v1 theme: clean, polished, precise.
+ * Everything visual reads from these variables so a second (sketchy) theme
+ * can swap this layer later without touching components.
+ */
+:root {
+  /* Surfaces */
+  --bg-canvas: #f4f4f6;
+  --bg-canvas-dots: #d6d6dc;
+  --bg-panel: rgba(255, 255, 255, 0.86);
+  --bg-panel-solid: #ffffff;
+  --bg-inset: #f0f0f3;
+  --bg-hover: rgba(0, 0, 0, 0.045);
+  --bg-active: rgba(0, 0, 0, 0.08);
+  --panel-blur: 18px;
+
+  /* Text */
+  --text-primary: #1c1c1e;
+  --text-secondary: #6e6e73;
+  --text-tertiary: #a6a6ad;
+  --text-invert: #ffffff;
+
+  /* Lines & borders */
+  --border-panel: rgba(0, 0, 0, 0.08);
+  --border-node: rgba(0, 0, 0, 0.10);
+  --border-strong: rgba(0, 0, 0, 0.16);
+
+  /* Accent (system-blue family) */
+  --accent: #0a7cff;
+  --accent-soft: rgba(10, 124, 255, 0.12);
+  --accent-strong: #0063d1;
+
+  /* Status */
+  --ok: #30a46c;
+  --ok-soft: rgba(48, 164, 108, 0.14);
+  --warn: #f5a623;
+  --error: #e5484d;
+  --error-soft: rgba(229, 72, 77, 0.12);
+
+  /* Execution / replay highlighting */
+  --exec-active: #ffb224;
+  --exec-active-glow: rgba(255, 178, 36, 0.45);
+  --exec-visited: rgba(10, 124, 255, 0.55);
+
+  /* Type colors (port rings, wire tints) */
+  --type-number: #0a7cff;
+  --type-string: #30a46c;
+  --type-boolean: #f5a623;
+  --type-array: #8e4ec6;
+  --type-object: #e5484d;
+  --type-function: #12a594;
+  --type-unknown: #8f8f96;
+
+  /* Node card */
+  --node-bg: #ffffff;
+  --node-radius: 10px;
+  --node-shadow: 0 1px 2px rgba(0, 0, 0, 0.06), 0 4px 16px rgba(0, 0, 0, 0.08);
+  --node-shadow-selected: 0 0 0 2px var(--accent), 0 6px 20px rgba(0, 0, 0, 0.12);
+  --node-header-h: 30px;
+
+  /* Category tints (node header chips) */
+  --cat-math: #0a7cff;
+  --cat-logic: #f5a623;
+  --cat-strings: #30a46c;
+  --cat-arrays: #8e4ec6;
+  --cat-objects: #e5484d;
+  --cat-effects: #12a594;
+  --cat-project: #5b5bd6;
+
+  /* Panels & chrome */
+  --panel-radius: 14px;
+  --panel-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 12px 40px rgba(0, 0, 0, 0.10);
+  --toolbar-h: 52px;
+
+  /* Typography */
+  --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI',
+    system-ui, sans-serif;
+  --font-mono: 'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas,
+    monospace;
+  --fs-xs: 10.5px;
+  --fs-sm: 12px;
+  --fs-md: 13.5px;
+  --fs-lg: 15px;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 140ms;
+  --dur-med: 260ms;
+  --dur-zoom: 650ms; /* replay drill-in camera */
+}

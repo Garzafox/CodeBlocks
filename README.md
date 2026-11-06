@@ -1,0 +1,47 @@
+# CodeBlocks
+
+A **visual dataflow programming tool**: the flow diagram *is* the program.
+Build typed dataflow graphs on an infinite canvas; the graph compiles
+one-way to TypeScript files and runs in a sandboxed Web Worker, right in
+the browser.
+
+- **Dataflow, not control flow** — nodes are typed operations with ports;
+  edges mean "this value flows into that input". Every function body is a
+  pure DAG.
+- **Real TypeScript types** — the embedded `typescript` compiler decides
+  every port type and whether a wire is allowed (assignability).
+- **Nested reusable definitions** — Figma-style components: define a
+  function as a subgraph once, drop instances anywhere, drill in with the
+  magnifier, edit-the-definition-updates-all-instances.
+- **Branching, iteration & recursion stay functional** — `select` evaluates
+  only the taken branch; `map`/`filter`/`reduce` take function references;
+  a definition may call itself (see the Fibonacci example under *Examples*).
+  No loop-back edges between nodes, ever — repetition lives in the call
+  graph, not in a body.
+- **Debugger & replay** — every port's value is inspectable after a run;
+  replay a recorded run and watch the camera zoom into nested definitions
+  while the generated code highlights in lockstep.
+- **Run history** — persisted in IndexedDB (capped, with pinning).
+- **Export** — download the generated TS project as a zip.
+
+## Develop
+
+```bash
+npm install
+npm run dev      # vite dev server
+npm test         # engine unit tests (vitest)
+npm run check    # svelte-check
+npm run build    # production build
+```
+
+## Architecture
+
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short:
+
+```
+src/core      — graph model, ports, store (Svelte 5 runes), contracts
+src/engine    — codegen (graph → TS), typecheck (embedded tsc),
+                runtime (Web Worker + tracing), history (IndexedDB), vfs
+src/library   — built-in node definitions (the everyday vocabulary)
+src/ui        — canvas (@xyflow/svelte), panels, chrome, replay
+```
