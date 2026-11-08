@@ -65,22 +65,24 @@ export function portTypeKey(defId: DefinitionId, nodeId: NodeId, portId: PortId)
 
 /** Map a pretty-printed TS type text to one of the theme's type tokens. */
 export function typeColorOf(typeText: string | undefined): string {
-  if (!typeText) return 'var(--type-unknown)';
-  const s = typeText.trim();
+  const s = typeText?.trim() ?? '';
   if (s.length === 0) return 'var(--type-unknown)';
-  if (s.includes('=>')) return 'var(--type-function)';
-  if (s.endsWith('[]') || s.startsWith('[') || /^(readonly\s+)?Array</.test(s)) {
-    return 'var(--type-array)';
-  }
-  if (/^number\b/.test(s) || /^-?\d/.test(s)) return 'var(--type-number)';
-  if (/^string\b/.test(s) || /^['"`]/.test(s)) return 'var(--type-string)';
-  if (/^(boolean|true|false)\b/.test(s)) return 'var(--type-boolean)';
-  if (/^(unknown|any|never|void|undefined|null)\b/.test(s)) return 'var(--type-unknown)';
-  if (s.startsWith('{') || /^(object|Record<|Map<|Set<|Promise<)/.test(s)) {
-    return 'var(--type-object)';
-  }
-  return 'var(--type-object)';
+  const rule = TYPE_COLOR_RULES.find(([matches]) => matches(s));
+  return rule ? rule[1] : 'var(--type-object)';
 }
+
+/** First match wins. Anything else is an object type. */
+const TYPE_COLOR_RULES: [matches: (s: string) => boolean, color: string][] = [
+  [(s) => s.includes('=>'), 'var(--type-function)'],
+  [
+    (s) => s.endsWith('[]') || s.startsWith('[') || /^(readonly\s+)?Array</.test(s),
+    'var(--type-array)',
+  ],
+  [(s) => /^number\b/.test(s) || /^-?\d/.test(s), 'var(--type-number)'],
+  [(s) => /^string\b/.test(s) || /^['"`]/.test(s), 'var(--type-string)'],
+  [(s) => /^(boolean|true|false)\b/.test(s), 'var(--type-boolean)'],
+  [(s) => /^(unknown|any|never|void|undefined|null)\b/.test(s), 'var(--type-unknown)'],
+];
 
 const CATEGORY_TOKENS: Record<string, string> = {
   math: 'var(--cat-math)',
@@ -141,6 +143,35 @@ function nodeTint(n: GraphNode, index: DefinitionIndex): string {
   return 'var(--type-unknown)';
 }
 
+function isCallLike(n: GraphNode): boolean {
+  return n.kind === 'call' || n.kind === 'fnref';
+}
+
+function buildNodeData(
+  defId: DefinitionId,
+  n: GraphNode,
+  index: DefinitionIndex,
+): BlockNodeData {
+  const ports = nodePorts(n, index);
+  const declaredTypes: Record<PortId, string | undefined> = {};
+  for (const p of [...ports.inputs, ...ports.outputs]) {
+    declaredTypes[p.id] = declaredPortType(n, p, index);
+  }
+  const ref = isCallLike(n) && n.defId ? index.get(n.defId) : undefined;
+  return {
+    defId,
+    node: { ...n },
+    ports,
+    declaredTypes,
+    refName: ref?.name,
+    refCategory: ref?.category,
+    refIsEffect: ref?.kind === 'code' && ref.isEffect === true,
+    refMissing: isCallLike(n) && !ref,
+    drillable: ref?.kind === 'graph',
+    tint: nodeTint(n, index),
+  };
+}
+
 /** Build the xyflow node array for a graph body. `prev` lets us preserve
  * transient interaction state (selection, in-flight drag positions) across
  * store-driven rebuilds. */
@@ -153,32 +184,11 @@ export function buildFlowNodes(
   const prevById = new Map((prev ?? []).map((n) => [n.id, n]));
   return body.nodes.map((n) => {
     const old = prevById.get(n.id);
-    const ports = nodePorts(n, index);
-    const declaredTypes: Record<PortId, string | undefined> = {};
-    for (const p of [...ports.inputs, ...ports.outputs]) {
-      declaredTypes[p.id] = declaredPortType(n, p, index);
-    }
-    const ref =
-      (n.kind === 'call' || n.kind === 'fnref') && n.defId
-        ? index.get(n.defId)
-        : undefined;
-    const data: BlockNodeData = {
-      defId,
-      node: { ...n },
-      ports,
-      declaredTypes,
-      refName: ref?.name,
-      refCategory: ref?.category,
-      refIsEffect: ref?.kind === 'code' && ref.isEffect === true,
-      refMissing: (n.kind === 'call' || n.kind === 'fnref') && !ref,
-      drillable: ref?.kind === 'graph',
-      tint: nodeTint(n, index),
-    };
     const flowNode: BlockFlowNode = {
       id: n.id,
       type: 'block',
       position: old?.dragging ? old.position : { x: n.x, y: n.y },
-      data,
+      data: buildNodeData(defId, n, index),
       selected: old?.selected ?? false,
     };
     if (old?.dragging) flowNode.dragging = true;
