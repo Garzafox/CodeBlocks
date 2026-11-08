@@ -147,3 +147,23 @@ The context that runs the code in a worker, records the trace and keeps the run 
 The context that shows the project: canvas, panels, replay and the reactive store.
 
 The allowed dependencies between contexts are in ADR 0003.
+
+## Infrastructure
+
+**Service port**
+An interface that the domain uses to reach infrastructure, for example `RunHistory`. It uses domain terms only.
+In this glossary, "port" alone means a node port.
+_Avoid_: gateway, repository, driver.
+
+**Adapter**
+The class that implements a service port with one technology, for example `IndexedDbRunHistory`.
+It lives in an `adapters/` folder and converts library errors to error values.
+_Avoid_: driver, wrapper, provider.
+
+**Fake**
+An in-memory implementation of a service port, for tests, for example `InMemoryRunHistory`.
+_Avoid_: mock, stub (a fake has real behavior).
+
+**Composition root**
+The one file that creates the adapters and connects them: `src/main.ts`.
+_Avoid_: bootstrap, container.

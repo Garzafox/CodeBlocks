@@ -1,6 +1,6 @@
 # 3. Bounded contexts and their dependencies
 
-Status: accepted
+Status: accepted. Amended by ADR 0005: the composition root `src/main.ts` also imports the `adapters/index.ts` files.
 
 ## Context
 
