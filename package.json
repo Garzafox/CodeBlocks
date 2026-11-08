@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "test": "vitest run",
     "lint": "eslint .",
-    "depcruise": "depcruise src"
+    "depcruise": "depcruise src",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
@@ -18,10 +20,13 @@
     "@tsconfig/svelte": "^5.0.4",
     "dependency-cruiser": "^18.7.2",
     "eslint": "^10.14.0",
+    "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-sonarjs": "^4.2.2",
     "eslint-plugin-svelte": "^3.24.1",
     "fake-indexeddb": "^6.0.0",
     "globals": "^17.14.0",
+    "prettier": "^3.9.10",
+    "prettier-plugin-svelte": "^4.1.1",
     "svelte": "^5.20.0",
     "svelte-check": "^4.1.4",
     "svelte-eslint-parser": "^1.10.1",

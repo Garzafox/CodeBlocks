@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import svelte from 'eslint-plugin-svelte';
+import prettier from 'eslint-config-prettier';
 import sonarjs from 'eslint-plugin-sonarjs';
 import tseslint from 'typescript-eslint';
 
@@ -85,7 +86,10 @@ export default tseslint.config(
     },
   },
   {
-    files: ['*.config.{js,ts}'],
+    files: ['*.config.{js,ts,cjs}', '.dependency-cruiser.cjs'],
     languageOptions: { globals: globals.node },
   },
+  // Keep last. It turns off rules that conflict with Prettier.
+  prettier,
+  ...svelte.configs['flat/prettier'],
 );
