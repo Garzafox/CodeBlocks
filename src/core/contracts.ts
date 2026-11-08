@@ -6,7 +6,6 @@
  */
 
 import type {
-  Definition,
   DefinitionId,
   DefinitionIndex,
   EdgeId,

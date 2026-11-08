@@ -30,7 +30,7 @@ export function loadLibFiles(): Record<string, string> {
 function loadLibFilesFromVite(): Record<string, string> | null {
   try {
     const modules =
-      // @ts-ignore -- `import.meta.glob` is injected by Vite's static
+      // @ts-expect-error -- `import.meta.glob` is injected by Vite's static
       // transform (typed by vite/client when its types are referenced). In
       // plain Node the property is undefined, the call throws, and we fall
       // back to disk loading below.

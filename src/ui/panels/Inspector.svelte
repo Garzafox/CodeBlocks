@@ -309,7 +309,7 @@
               value={nodeDef.code}
               oninput={(e) => store.updateCodeDefinition(nodeDef.id, e.currentTarget.value)}
             ></textarea>
-            {#each defErrorsFor(nodeDef.id) as msg}
+            {#each defErrorsFor(nodeDef.id) as msg (msg)}
               <div class="err-msg mono">{msg}</div>
             {/each}
           </div>
@@ -334,7 +334,7 @@
           {nodeLabel(selEdge.to.node)}.{selEdge.to.port}
         </div>
         {#if edgeErrors.length > 0}
-          {#each edgeErrors as msg}
+          {#each edgeErrors as msg (msg)}
             <div class="err-msg mono">{msg}</div>
           {/each}
         {:else}
@@ -418,14 +418,14 @@
             value={def.code}
             oninput={(e) => store.updateCodeDefinition(def.id, e.currentTarget.value)}
           ></textarea>
-          {#each defErrorsFor(def.id) as msg}
+          {#each defErrorsFor(def.id) as msg (msg)}
             <div class="err-msg mono">{msg}</div>
           {/each}
         </div>
       {:else if defErrorsFor(def.id).length > 0}
         <div class="group">
           <div class="lbl">Problems</div>
-          {#each defErrorsFor(def.id) as msg}
+          {#each defErrorsFor(def.id) as msg (msg)}
             <div class="err-msg mono">{msg}</div>
           {/each}
         </div>

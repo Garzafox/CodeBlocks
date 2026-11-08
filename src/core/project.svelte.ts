@@ -21,7 +21,6 @@ import {
   type DefinitionIndex,
   type EdgeId,
   type GraphDefinition,
-  type GraphNode,
   type LiteralType,
   type NodeId,
   type PortId,

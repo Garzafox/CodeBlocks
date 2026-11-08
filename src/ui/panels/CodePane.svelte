@@ -197,7 +197,7 @@
                 {#if line.messages.length > 0}<span class="gutter-dot"></span>{/if}
                 {i + 1}
               </span>
-              <span class="line-text">{#each line.segs as seg}<span
+              <span class="line-text">{#each line.segs as seg, si (si)}<span
                     class="tok"
                     class:squiggle={seg.err}
                     style:color={seg.color}

@@ -34,7 +34,6 @@ import type {
   SpanMap,
 } from '../../core/contracts';
 import type {
-  CodeDefinition,
   Definition,
   DefinitionId,
   DefinitionIndex,
@@ -493,7 +492,7 @@ function directDeps(def: Definition, index: DefinitionIndex): DefinitionId[] {
   return [...deps];
 }
 
-function computeAsyncDefs(defs: Definition[], index: DefinitionIndex): Set<DefinitionId> {
+function computeAsyncDefs(defs: Definition[]): Set<DefinitionId> {
   const asyncSet = new Set<DefinitionId>();
   for (const d of defs) {
     if (d.kind === 'code' && d.isAsync) asyncSet.add(d.id);
@@ -571,7 +570,7 @@ export function generate(project: Project, index: DefinitionIndex): CodegenResul
   };
 
   const defs = emittedDefinitions(project, index);
-  const asyncDefs = computeAsyncDefs(defs, index);
+  const asyncDefs = computeAsyncDefs(defs);
   const ordered = dependencyOrder(defs, index);
 
   // --- Display files ---------------------------------------------------------

@@ -8,7 +8,6 @@
     SvelteFlow,
     useSvelteFlow,
     type Connection,
-    type Edge,
     type EdgeTypes,
     type Node,
     type NodeTypes,
