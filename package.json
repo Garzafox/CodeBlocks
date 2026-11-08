@@ -50,7 +50,7 @@
   "dependencies": {
     "@xyflow/svelte": "^1.0.2",
     "fflate": "^0.8.2",
-    "shiki": "^2.3.2",
+    "shiki": "^4.6.0",
     "typescript": "^5.7.3"
   }
 }
