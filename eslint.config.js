@@ -1,6 +1,7 @@
 import js from '@eslint/js';
 import globals from 'globals';
 import svelte from 'eslint-plugin-svelte';
+import sonarjs from 'eslint-plugin-sonarjs';
 import tseslint from 'typescript-eslint';
 
 export default tseslint.config(
@@ -31,6 +32,30 @@ export default tseslint.config(
     rules: {
       // `let { a } = $props()` must use `let`. The rule cannot see rune props.
       'prefer-const': 'off',
+    },
+  },
+  {
+    // Complexity and size rules. They start at "warn".
+    // Switch them to "error" when the refactor removes all warnings.
+    plugins: { sonarjs },
+    rules: {
+      'sonarjs/cognitive-complexity': ['warn', 15],
+      complexity: ['warn', 10],
+      'max-depth': ['warn', 4],
+      'max-params': ['warn', 4],
+      'max-lines-per-function': [
+        'warn',
+        { max: 60, skipBlankLines: true, skipComments: true },
+      ],
+      'max-lines': ['warn', { max: 400, skipBlankLines: true, skipComments: true }],
+    },
+  },
+  {
+    // Tests are long by nature. Keep the size rules away from them.
+    files: ['**/*.test.ts'],
+    rules: {
+      'max-lines': 'off',
+      'max-lines-per-function': 'off',
     },
   },
   {
