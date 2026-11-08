@@ -8,18 +8,8 @@
  * `double` is a user *graph* definition: x ─▶ multiply(x, 2) ─▶ out.
  */
 
-import type { GraphEdge, GraphNode, GraphDefinition, Project } from './types';
-
-/** A wire from `from` (an `out` style port) to `to`. */
-const edge = (
-  id: string,
-  from: [node: string, port: string],
-  to: [node: string, port: string],
-): GraphEdge => ({
-  id,
-  from: { node: from[0], port: from[1] },
-  to: { node: to[0], port: to[1] },
-});
+import type { GraphDefinition, GraphNode, Project } from './types';
+import { edge } from './builders';
 
 function mainDefinition(): GraphDefinition {
   const nodes: GraphNode[] = [
