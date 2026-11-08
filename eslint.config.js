@@ -213,7 +213,7 @@ export default tseslint.config(
   },
   {
     // Tests are long by nature. Keep the size rules away from them.
-    files: ['**/*.test.ts'],
+    files: ['**/*.test.ts', 'src/testing/contracts/**'],
     rules: {
       'max-lines': 'off',
       'max-lines-per-function': 'off',

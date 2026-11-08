@@ -1,6 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import type { GeneratedFile } from '../../modeling';
+import { projectExporterContract } from '../../testing/contracts/storage.contract';
 import { FflateProjectExporter } from './fflate-project-exporter';
 
 const files: GeneratedFile[] = [
@@ -27,6 +28,8 @@ function exportProjectZip(input: GeneratedFile[], json: string): Blob {
   if (!result.ok) throw new Error(result.error.message);
   return result.value;
 }
+
+projectExporterContract('FflateProjectExporter', () => new FflateProjectExporter());
 
 describe('FflateProjectExporter', () => {
   it('packages generated files under src/ plus project + scaffolding', async () => {

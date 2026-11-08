@@ -4,4 +4,4 @@
  * The adapters have their own entry: `adapters/index.ts` (see ADR 0005).
  */
 
-export { DEFAULT_TIMEOUT_MS } from './limits';
+export { MAX_RUNS, DEFAULT_TIMEOUT_MS } from './limits';
