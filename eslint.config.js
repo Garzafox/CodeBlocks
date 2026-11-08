@@ -5,6 +5,46 @@ import prettier from 'eslint-config-prettier';
 import sonarjs from 'eslint-plugin-sonarjs';
 import tseslint from 'typescript-eslint';
 
+const runeMessage = 'Svelte runes are not allowed outside the Editor context.';
+const runeSelectors = [
+  {
+    selector:
+      'CallExpression[callee.name=/^\\$(state|derived|effect|props|bindable|inspect|host)$/]',
+    message: runeMessage,
+  },
+  {
+    selector: 'CallExpression[callee.object.name=/^\\$(state|derived|effect)$/]',
+    message: runeMessage,
+  },
+];
+
+// `X.body` or `body`: the body of a graph definition.
+const isBody = (path) =>
+  `:matches([${path}.name='body'], [${path}.property.name='body'])`;
+const bodyWriteMessage =
+  'Only Modeling changes body.nodes and body.edges. Call a command through the store.';
+const bodyWriteSelectors = [
+  {
+    // body.nodes = ...   def.body.edges = ...
+    selector: `AssignmentExpression[left.property.name=/^(nodes|edges)$/]${isBody('left.object')}`,
+    message: bodyWriteMessage,
+  },
+  {
+    // body.nodes[i] = ...
+    selector: `AssignmentExpression[left.object.property.name=/^(nodes|edges)$/]${isBody('left.object.object')}`,
+    message: bodyWriteMessage,
+  },
+  {
+    // body.nodes.push(...)   def.body.edges.splice(...)
+    selector: `CallExpression[callee.property.name=/^(push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin)$/][callee.object.property.name=/^(nodes|edges)$/]${isBody('callee.object.object')}`,
+    message: bodyWriteMessage,
+  },
+  {
+    selector: `UnaryExpression[operator='delete'][argument.object.property.name=/^(nodes|edges)$/]${isBody('argument.object.object')}`,
+    message: bodyWriteMessage,
+  },
+];
+
 export default tseslint.config(
   { ignores: ['dist/', 'node_modules/', 'coverage/'] },
   js.configs.recommended,
@@ -51,28 +91,21 @@ export default tseslint.config(
     },
   },
   {
+    // Only Modeling changes `body.nodes` and `body.edges` (ADR 0004).
+    // Other code reads them. It changes them through the store.
+    files: ['src/**/*.{ts,svelte}'],
+    ignores: ['src/modeling/**'],
+    rules: { 'no-restricted-syntax': ['error', ...bodyWriteSelectors] },
+  },
+  {
     // Modeling, Compilation, Execution and Library must work without Svelte.
     // Import rules live in .dependency-cruiser.cjs. This rule bans Svelte runes.
-    files: [
-      'src/modeling/**',
-      'src/compilation/**',
-      'src/execution/**',
-      'src/library/**',
-    ],
-    rules: {
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            'CallExpression[callee.name=/^\\$(state|derived|effect|props|bindable|inspect|host)$/]',
-          message: 'Svelte runes are not allowed outside the Editor context.',
-        },
-        {
-          selector: 'CallExpression[callee.object.name=/^\\$(state|derived|effect)$/]',
-          message: 'Svelte runes are not allowed outside the Editor context.',
-        },
-      ],
-    },
+    files: ['src/compilation/**', 'src/execution/**', 'src/library/**'],
+    rules: { 'no-restricted-syntax': ['error', ...runeSelectors, ...bodyWriteSelectors] },
+  },
+  {
+    files: ['src/modeling/**'],
+    rules: { 'no-restricted-syntax': ['error', ...runeSelectors] },
   },
   {
     // Tests are long by nature. Keep the size rules away from them.

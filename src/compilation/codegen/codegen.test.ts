@@ -680,39 +680,49 @@ describe('recursion', () => {
   });
 
   it('wraps the annotation in Promise for an async recursive definition', () => {
-    const p = fibonacciProject();
-    const fibDef = p.definitions['def_fib'];
+    const base = fibonacciProject();
+    const fibDef = base.definitions['def_fib'];
     if (fibDef.kind !== 'graph') throw new Error('expected a graph definition');
     // Make fib async by routing its result through `delay`.
-    fibDef.body.nodes.push(
-      {
-        id: 'n_ms',
-        kind: 'literal',
-        literalType: 'number',
-        literalValue: 0,
-        x: 1200,
-        y: 400,
+    const asyncFib: Definition = {
+      ...fibDef,
+      body: {
+        nodes: [
+          ...fibDef.body.nodes,
+          {
+            id: 'n_ms',
+            kind: 'literal',
+            literalType: 'number',
+            literalValue: 0,
+            x: 1200,
+            y: 400,
+          },
+          { id: 'n_delay', kind: 'call', defId: 'lib.delay', x: 1300, y: 260 },
+        ],
+        edges: [
+          ...fibDef.body.edges.filter((e) => e.id !== 'e_f14'),
+          {
+            id: 'e_d1',
+            from: { node: 'n_sel', port: 'out' },
+            to: { node: 'n_delay', port: 'value' },
+          },
+          {
+            id: 'e_d2',
+            from: { node: 'n_ms', port: 'out' },
+            to: { node: 'n_delay', port: 'ms' },
+          },
+          {
+            id: 'e_d3',
+            from: { node: 'n_delay', port: 'out' },
+            to: { node: 'n_out', port: 'in' },
+          },
+        ],
       },
-      { id: 'n_delay', kind: 'call', defId: 'lib.delay', x: 1300, y: 260 },
-    );
-    fibDef.body.edges = fibDef.body.edges.filter((e) => e.id !== 'e_f14');
-    fibDef.body.edges.push(
-      {
-        id: 'e_d1',
-        from: { node: 'n_sel', port: 'out' },
-        to: { node: 'n_delay', port: 'value' },
-      },
-      {
-        id: 'e_d2',
-        from: { node: 'n_ms', port: 'out' },
-        to: { node: 'n_delay', port: 'ms' },
-      },
-      {
-        id: 'e_d3',
-        from: { node: 'n_delay', port: 'out' },
-        to: { node: 'n_out', port: 'in' },
-      },
-    );
+    };
+    const p: Project = {
+      ...base,
+      definitions: { ...base.definitions, def_fib: asyncFib },
+    };
     const r = generate(p, indexFor(p));
     const content = fileOf(r, 'definitions/fib.ts').content;
     expect(content).toContain('export async function fib(n: number): Promise<number> {');

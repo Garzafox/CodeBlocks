@@ -22,6 +22,7 @@ import {
   type NodeId,
   type PortId,
   type Project,
+  connect,
   newEdgeId,
   newRunId,
   loadFromLocalStorage,
@@ -224,17 +225,15 @@ class Orchestrator {
     await this.refreshSummaries();
   }
 
-  /** Hypothetical wiring: clone the project, drop any wire already on the
-   * target port, add the candidate edge, and ask tsc. */
+  /** Hypothetical edge: ask Modeling for the project with the candidate edge
+   * (it replaces any edge on the target port), generate code, and ask tsc.
+   * The live project does not change. */
   private candidateIsTypeable(from: Endpoint, to: Endpoint): boolean {
-    const candidate = cloneProject();
-    const def = candidate.definitions[store.currentDefId];
-    if (!def || def.kind !== 'graph') return true;
     const edgeId = newEdgeId();
-    def.body.edges = def.body.edges.filter(
-      (e) => !(e.to.node === to.node && e.to.port === to.port),
-    );
-    def.body.edges.push({ id: edgeId, from: { ...from }, to: { ...to } });
+    const edge = { id: edgeId, from: { ...from }, to: { ...to } };
+    const next = connect(store.project, store.liveIndex, store.currentDefId, edge);
+    if (!next.ok) return true; // not a typing problem — the canvas reports it
+    const candidate = next.value;
     const index = {
       get: (id: string) => candidate.definitions[id] ?? store.liveIndex.get(id),
       all: () => store.liveIndex.all(),

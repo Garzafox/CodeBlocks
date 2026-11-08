@@ -9,26 +9,44 @@
 
 import {
   type CodegenProblem,
-  type GeneratedFile,
-  type RunSummary,
-  type TypecheckResult,
-  type ValueSnapshot,
-  OUT_PORT,
   type Definition,
   type DefinitionId,
   type DefinitionIndex,
+  type DomainError,
   type EdgeId,
+  type GeneratedFile,
+  type GraphBody,
   type GraphDefinition,
+  type GraphNode,
   type LiteralType,
   type NodeId,
   type PortId,
   type Project,
+  type Result,
+  type RunSummary,
+  type TypecheckResult,
+  type ValueSnapshot,
+  OUT_PORT,
+  addDefinition,
+  addNode,
+  connect,
+  deleteDefinition,
+  moveNode,
   newDefinitionId,
   newEdgeId,
   newNodeId,
+  removeEdges,
+  removeNodes,
+  renameDefinition,
   sanitizeIdentifier,
-  structuralConnectProblem,
   seedProject,
+  setReturnType,
+  uniqueDefinitionName,
+  uniqueInputName,
+  updateCode,
+  updateInputNode,
+  updateLiteral,
+  validateProject,
 } from '../modeling';
 import { libraryDefinitions } from '../library';
 
@@ -143,34 +161,54 @@ export class ProjectStore {
   }
 
   // -------------------------------------------------------------------------
-  // Graph mutations (all operate on the *live* project's current definition)
+  // Changes to the project
+  //
+  // The store does not change a body itself. Each method calls a command of
+  // the Modeling context, and keeps the new project when the command is
+  // accepted. A rejected command leaves the project unchanged.
   // -------------------------------------------------------------------------
 
-  private editableBody() {
-    const def = this.project.definitions[this.currentDefId];
-    if (!def || def.kind !== 'graph') return undefined;
-    return def.body;
+  /** Keep the new project. Replace only the definitions that changed,
+   * so the reactive state of the other definitions stays the same. */
+  private commit(next: Project, structural = true): boolean {
+    if (next === this.project) return false;
+    const defs = this.project.definitions;
+    for (const [id, def] of Object.entries(next.definitions)) {
+      if (defs[id] !== def) defs[id] = def;
+    }
+    for (const id of Object.keys(defs)) {
+      if (!(id in next.definitions)) delete defs[id];
+    }
+    if (structural) this.touch();
+    return true;
+  }
+
+  /** Run a command on the open definition. True when the command was accepted. */
+  private run(
+    command: (project: Project, defId: DefinitionId) => Result<Project, DomainError>,
+    structural = true,
+  ): boolean {
+    const result = command(this.project, this.currentDefId);
+    if (!result.ok) return false;
+    this.commit(result.value, structural);
+    return true;
+  }
+
+  private addNodeToCurrent(node: GraphNode): NodeId | undefined {
+    return this.run((project, defId) => addNode(project, defId, node))
+      ? node.id
+      : undefined;
   }
 
   /** Recursion is allowed: a definition may call itself, directly or through
    * others. A recursive definition sometimes needs an explicit `returnType`
    * for tsc to type it — see `setDefinitionReturnType`. */
   addCallNode(defId: DefinitionId, x: number, y: number): NodeId | undefined {
-    const body = this.editableBody();
-    if (!body) return undefined;
-    const id = newNodeId();
-    body.nodes.push({ id, kind: 'call', defId, x, y });
-    this.touch();
-    return id;
+    return this.addNodeToCurrent({ id: newNodeId(), kind: 'call', defId, x, y });
   }
 
   addFnRefNode(defId: DefinitionId, x: number, y: number): NodeId | undefined {
-    const body = this.editableBody();
-    if (!body) return undefined;
-    const id = newNodeId();
-    body.nodes.push({ id, kind: 'fnref', defId, x, y });
-    this.touch();
-    return id;
+    return this.addNodeToCurrent({ id: newNodeId(), kind: 'fnref', defId, x, y });
   }
 
   addLiteralNode(
@@ -179,133 +217,96 @@ export class ProjectStore {
     x: number,
     y: number,
   ): NodeId | undefined {
-    const body = this.editableBody();
-    if (!body) return undefined;
-    const id = newNodeId();
-    body.nodes.push({
-      id,
+    return this.addNodeToCurrent({
+      id: newNodeId(),
       kind: 'literal',
       literalType: type,
       literalValue: value,
       x,
       y,
     });
-    this.touch();
-    return id;
   }
 
+  /** Rejected in the entry definition: the entry has no input node. */
   addInputNode(
     name: string,
     declaredType: string,
     x: number,
     y: number,
   ): NodeId | undefined {
-    const body = this.editableBody();
-    if (!body) return undefined;
-    const used = new Set(
-      body.nodes.filter((n) => n.kind === 'input').map((n) => n.portName),
-    );
-    let unique = sanitizeIdentifier(name);
-    let i = 2;
-    while (used.has(unique)) unique = `${sanitizeIdentifier(name)}${i++}`;
-    const id = newNodeId();
-    body.nodes.push({ id, kind: 'input', portName: unique, declaredType, x, y });
-    this.touch();
-    return id;
+    const body = this.currentBody();
+    const portName = body ? uniqueInputName(body, name) : sanitizeIdentifier(name);
+    return this.addNodeToCurrent({
+      id: newNodeId(),
+      kind: 'input',
+      portName,
+      declaredType,
+      x,
+      y,
+    });
   }
 
+  /** Rejected when the body has an output node already. */
   addOutputNode(x: number, y: number): NodeId | undefined {
-    const body = this.editableBody();
-    if (!body) return undefined;
-    if (body.nodes.some((n) => n.kind === 'output')) return undefined; // single output
-    const id = newNodeId();
-    body.nodes.push({ id, kind: 'output', x, y });
-    this.touch();
-    return id;
+    return this.addNodeToCurrent({ id: newNodeId(), kind: 'output', x, y });
   }
 
   moveNode(id: NodeId, x: number, y: number) {
-    const body = this.editableBody();
-    const node = body?.nodes.find((n) => n.id === id);
-    if (!node) return;
-    node.x = x;
-    node.y = y;
     // Position changes don't affect semantics — no touch() (avoids
     // re-typechecking on every drag frame). Persisted on next structural
     // change or via explicit persist.
+    this.run((project, defId) => moveNode(project, defId, id, { x, y }), false);
   }
 
   updateLiteral(id: NodeId, type: LiteralType, value: unknown) {
-    const body = this.editableBody();
-    const node = body?.nodes.find((n) => n.id === id && n.kind === 'literal');
-    if (!node) return;
-    node.literalType = type;
-    node.literalValue = value;
-    this.touch();
+    this.run((project, defId) => updateLiteral(project, defId, id, { type, value }));
   }
 
   updateInputNode(id: NodeId, name: string, declaredType: string) {
-    const body = this.editableBody();
-    const node = body?.nodes.find((n) => n.id === id && n.kind === 'input');
-    if (!body || !node) return;
-    const clean = sanitizeIdentifier(name);
-    const clash = body.nodes.some(
-      (n) => n.kind === 'input' && n.id !== id && n.portName === clean,
+    this.run((project, defId) =>
+      updateInputNode(project, defId, id, { name, declaredType }),
     );
-    if (!clash) node.portName = clean;
-    node.declaredType = declaredType;
-    this.touch();
   }
 
-  /** Structural validation + wire-swap on the target port. Returns the new
+  /** Structural validation + edge swap on the target port. Returns the new
    * edge id, or undefined if rejected. */
   connect(
     from: { node: NodeId; port: PortId },
     to: { node: NodeId; port: PortId },
   ): EdgeId | undefined {
-    const body = this.editableBody();
-    if (!body) return undefined;
-    if (structuralConnectProblem(body, this.liveIndex, from, to)) return undefined;
-    // An input port holds at most one wire — replace any existing one.
-    const existing = body.edges.findIndex(
-      (e) => e.to.node === to.node && e.to.port === to.port,
+    const edge = { id: newEdgeId(), from: { ...from }, to: { ...to } };
+    const accepted = this.run((project, defId) =>
+      connect(project, this.liveIndex, defId, edge),
     );
-    if (existing !== -1) body.edges.splice(existing, 1);
-    const id = newEdgeId();
-    body.edges.push({ id, from: { ...from }, to: { ...to } });
-    this.touch();
-    return id;
+    return accepted ? edge.id : undefined;
   }
 
-  deleteEdges(ids: EdgeId[]) {
-    const body = this.editableBody();
-    if (!body || ids.length === 0) return;
-    body.edges = body.edges.filter((e) => !ids.includes(e.id));
-    this.touch();
+  /** Unknown ids are ignored. True when something was deleted. */
+  deleteEdges(ids: EdgeId[]): boolean {
+    const body = this.currentBody();
+    const known = ids.filter((id) => body?.edges.some((e) => e.id === id));
+    if (known.length === 0) return false;
+    return this.run((project, defId) => removeEdges(project, defId, known));
   }
 
-  deleteNodes(ids: NodeId[]) {
-    const body = this.editableBody();
-    if (!body || ids.length === 0) return;
-    body.nodes = body.nodes.filter((n) => !ids.includes(n.id));
-    body.edges = body.edges.filter(
-      (e) => !ids.includes(e.from.node) && !ids.includes(e.to.node),
-    );
-    this.selection = { nodes: [], edges: [] };
-    this.touch();
+  /** Unknown ids are ignored. True when something was deleted. */
+  deleteNodes(ids: NodeId[]): boolean {
+    const body = this.currentBody();
+    const known = ids.filter((id) => body?.nodes.some((n) => n.id === id));
+    if (known.length === 0) return false;
+    const done = this.run((project, defId) => removeNodes(project, defId, known));
+    if (done) this.selection = { nodes: [], edges: [] };
+    return done;
+  }
+
+  private currentBody(): GraphBody | undefined {
+    const def = this.project.definitions[this.currentDefId];
+    return def?.kind === 'graph' ? def.body : undefined;
   }
 
   // -------------------------------------------------------------------------
   // Definition management
   // -------------------------------------------------------------------------
-
-  private uniqueDefName(base: string): string {
-    const taken = new Set(this.liveIndex.all().map((d) => d.name));
-    let name = sanitizeIdentifier(base);
-    let i = 2;
-    while (taken.has(name)) name = `${sanitizeIdentifier(base)}${i++}`;
-    return name;
-  }
 
   /** Create a new empty reusable graph definition (with one input + output). */
   createGraphDefinition(baseName = 'myFunction'): DefinitionId {
@@ -313,7 +314,7 @@ export class ProjectStore {
     const def: GraphDefinition = {
       id,
       kind: 'graph',
-      name: this.uniqueDefName(baseName),
+      name: uniqueDefinitionName(this.liveIndex, baseName),
       origin: 'user',
       category: 'Project',
       body: {
@@ -331,24 +332,24 @@ export class ProjectStore {
         edges: [],
       },
     };
-    this.project.definitions[id] = def;
-    this.touch();
+    this.run((project) => addDefinition(project, def));
     return id;
   }
 
   /** Create a user code definition (the escape hatch). */
   createCodeDefinition(baseName = 'myCode'): DefinitionId {
     const id = newDefinitionId();
-    const name = this.uniqueDefName(baseName);
-    this.project.definitions[id] = {
-      id,
-      kind: 'code',
-      name,
-      origin: 'user',
-      category: 'Project',
-      code: `export function ${name}(x: number): number {\n  return x;\n}\n`,
-    };
-    this.touch();
+    const name = uniqueDefinitionName(this.liveIndex, baseName);
+    this.run((project) =>
+      addDefinition(project, {
+        id,
+        kind: 'code',
+        name,
+        origin: 'user',
+        category: 'Project',
+        code: `export function ${name}(x: number): number {\n  return x;\n}\n`,
+      }),
+    );
     return id;
   }
 
@@ -356,49 +357,31 @@ export class ProjectStore {
    * annotation. Recursive definitions may need one: tsc will not infer the
    * return type of a function referenced in its own return expression. */
   setDefinitionReturnType(id: DefinitionId, returnType: string) {
-    const def = this.project.definitions[id];
-    if (!def || def.kind !== 'graph') return;
-    const clean = returnType.trim();
-    if (clean === (def.returnType ?? '')) return;
-    if (clean === '') delete def.returnType;
-    else def.returnType = clean;
-    this.touch();
+    this.run((project) => setReturnType(project, id, returnType));
   }
 
   updateCodeDefinition(id: DefinitionId, code: string) {
-    const def = this.project.definitions[id];
-    if (!def || def.kind !== 'code') return;
-    def.code = code;
-    this.touch();
+    this.run((project) => updateCode(project, id, code));
   }
 
+  /** The entry stays `main` — the worker invokes it by that name. */
   renameDefinition(id: DefinitionId, name: string) {
-    const def = this.project.definitions[id];
-    if (!def) return;
-    // The entry stays `main` — the worker invokes it by that name.
-    if (id === this.project.entryDefId) return;
-    const clean = this.uniqueDefName(name);
-    def.name = clean;
-    this.touch();
+    this.run((project) => renameDefinition(project, this.liveIndex, id, name));
   }
 
   /** Refuses when instances of the definition exist anywhere. */
   deleteDefinition(id: DefinitionId): boolean {
-    const def = this.project.definitions[id];
-    if (!def || id === this.project.entryDefId) return false;
-    for (const other of Object.values(this.project.definitions)) {
-      if (other.kind !== 'graph' || other.id === id) continue;
-      if (other.body.nodes.some((n) => n.defId === id)) return false;
-    }
-    delete this.project.definitions[id];
+    if (!this.run((project) => deleteDefinition(project, id))) return false;
     this.viewStack = this.viewStack.filter((d) => d !== id);
     if (this.viewStack.length === 0) this.viewStack = [this.project.entryDefId];
-    this.touch();
     return true;
   }
 
-  /** Replace the whole project (import / load from storage). */
-  loadProject(project: Project) {
+  /** Replace the whole project (import / load from storage).
+   * A project that breaks a rule is rejected and the store stays as it is. */
+  loadProject(project: Project): Result<Project, DomainError> {
+    const checked = validateProject(project);
+    if (!checked.ok) return checked;
     this.project = project;
     this.viewStack = [project.entryDefId];
     this.selection = { nodes: [], edges: [] };
@@ -406,6 +389,7 @@ export class ProjectStore {
     this.replayProject = null;
     this.replayRunId = null;
     this.touch();
+    return checked;
   }
 
   // -------------------------------------------------------------------------
