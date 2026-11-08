@@ -19,7 +19,11 @@ import {
 } from './core/contracts';
 import type { NodeId, PortId, Project } from './core/types';
 import { newEdgeId, newRunId } from './core/ids';
-import { loadFromLocalStorage, saveToLocalStorage, serializeProject } from './core/serialize';
+import {
+  loadFromLocalStorage,
+  saveToLocalStorage,
+  serializeProject,
+} from './core/serialize';
 
 const REFRESH_DEBOUNCE_MS = 150;
 const RUN_TIMEOUT_MS = 10_000;
@@ -174,7 +178,8 @@ export function initOrchestrator(): () => void {
       refreshNow();
       if (!lastCodegen) return;
       const blob = exportProjectZip(lastCodegen.files, serializeProject(store.project));
-      const name = store.project.name.replace(/[^A-Za-z0-9_-]+/g, '-').toLowerCase() || 'codeblocks';
+      const name =
+        store.project.name.replace(/[^A-Za-z0-9_-]+/g, '-').toLowerCase() || 'codeblocks';
       downloadBlob(blob, `${name}.zip`);
     },
 

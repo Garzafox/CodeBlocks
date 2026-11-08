@@ -78,7 +78,10 @@
         </svg>
       {:else}
         <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-          <path d="M4.5 2.9c0-.86.93-1.4 1.68-.97l8 4.6a1.12 1.12 0 0 1 0 1.94l-8 4.6a1.12 1.12 0 0 1-1.68-.97Z" fill="currentColor" />
+          <path
+            d="M4.5 2.9c0-.86.93-1.4 1.68-.97l8 4.6a1.12 1.12 0 0 1 0 1.94l-8 4.6a1.12 1.12 0 0 1-1.68-.97Z"
+            fill="currentColor"
+          />
         </svg>
       {/if}
     </button>
@@ -91,7 +94,10 @@
       aria-label="Step one event"
     >
       <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
-        <path d="M3 3.2c0-.78.85-1.27 1.53-.88l6.2 3.8a1.03 1.03 0 0 1 0 1.76l-6.2 3.8A1.03 1.03 0 0 1 3 12.8Z" fill="currentColor" />
+        <path
+          d="M3 3.2c0-.78.85-1.27 1.53-.88l6.2 3.8a1.03 1.03 0 0 1 0 1.76l-6.2 3.8A1.03 1.03 0 0 1 3 12.8Z"
+          fill="currentColor"
+        />
         <rect x="11.8" y="2.5" width="1.9" height="11" rx="0.9" fill="currentColor" />
       </svg>
     </button>
@@ -107,17 +113,32 @@
       aria-label="Scrub replay position"
     />
 
-    <span class="counter">{transport.index}<span class="dim">/{transport.total}</span></span>
+    <span class="counter"
+      >{transport.index}<span class="dim">/{transport.total}</span></span
+    >
 
     <button class="speed-btn" onclick={cycleSpeed} title="Playback speed">
       {speedLabel(transport.speed)}
     </button>
 
-    <span class="run-label" title="Run start time">{startedLabel(transport.startedAt)}</span>
+    <span class="run-label" title="Run start time"
+      >{startedLabel(transport.startedAt)}</span
+    >
 
-    <button class="icon-btn quit" onclick={exit} title="Exit replay" aria-label="Exit replay">
+    <button
+      class="icon-btn quit"
+      onclick={exit}
+      title="Exit replay"
+      aria-label="Exit replay"
+    >
       <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-        <path d="M3.5 3.5l9 9m0-9l-9 9" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none" />
+        <path
+          d="M3.5 3.5l9 9m0-9l-9 9"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          fill="none"
+        />
       </svg>
     </button>
   </div>

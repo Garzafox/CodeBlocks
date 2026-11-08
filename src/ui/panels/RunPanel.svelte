@@ -1,10 +1,6 @@
 <script lang="ts">
   import { store } from '../../core/project.svelte';
-  import {
-    getActions,
-    type AppActions,
-    type RunStatus,
-  } from '../../core/contracts';
+  import { getActions, type AppActions, type RunStatus } from '../../core/contracts';
   import { formatDuration, relativeTime } from './panel-utils';
 
   // Ticks so relative timestamps stay fresh.
@@ -32,7 +28,11 @@
     cancelled: 'var(--text-tertiary)',
   };
 
-  function previewText(status: RunStatus, resultPreview?: string, error?: string): string {
+  function previewText(
+    status: RunStatus,
+    resultPreview?: string,
+    error?: string,
+  ): string {
     if (status === 'ok') return resultPreview ?? 'undefined';
     return error ?? status;
   }
@@ -42,13 +42,16 @@
   {#if store.runSummaries.length === 0}
     <div class="empty">
       <p>Run your graph to record a trace.</p>
-      <p class="hint">Every run captures the value on each wire so you can replay it step by step.</p>
+      <p class="hint">
+        Every run captures the value on each wire so you can replay it step by step.
+      </p>
     </div>
   {:else}
     <div class="list">
       {#each store.runSummaries as run (run.id)}
         <div class="run" class:replaying={store.replayRunId === run.id}>
-          <span class="dot" style:background={STATUS_COLOR[run.status]} title={run.status}></span>
+          <span class="dot" style:background={STATUS_COLOR[run.status]} title={run.status}
+          ></span>
           <div class="body">
             <div class="meta">
               <span>{relativeTime(run.startedAt, now)}</span>
@@ -57,7 +60,11 @@
               <span class="sep">·</span>
               <span>{run.eventCount} events</span>
             </div>
-            <div class="preview" class:is-error={run.status !== 'ok'} title={previewText(run.status, run.resultPreview, run.error)}>
+            <div
+              class="preview"
+              class:is-error={run.status !== 'ok'}
+              title={previewText(run.status, run.resultPreview, run.error)}
+            >
               {previewText(run.status, run.resultPreview, run.error)}
             </div>
           </div>
@@ -71,8 +78,16 @@
                   a.setRunPinned(run.id, !run.pinned).catch(() => {});
                 })}
             >
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                <path d="M9.2 1.6a1 1 0 0 1 1.5-.1l3.8 3.8a1 1 0 0 1-.1 1.5l-2.1 1.7-.7 3a1 1 0 0 1-1.7.5L7.6 9.7l-4.2 4.2a.7.7 0 0 1-1-1l4.2-4.2-2.3-2.3a1 1 0 0 1 .5-1.7l3-.7 1.4-2.4z" />
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 16 16"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path
+                  d="M9.2 1.6a1 1 0 0 1 1.5-.1l3.8 3.8a1 1 0 0 1-.1 1.5l-2.1 1.7-.7 3a1 1 0 0 1-1.7.5L7.6 9.7l-4.2 4.2a.7.7 0 0 1-1-1l4.2-4.2-2.3-2.3a1 1 0 0 1 .5-1.7l3-.7 1.4-2.4z"
+                />
               </svg>
             </button>
             <button
@@ -83,12 +98,27 @@
                   a.deleteRun(run.id).catch(() => {});
                 })}
             >
-              <svg width="12" height="12" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                <path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
+              <svg
+                width="12"
+                height="12"
+                viewBox="0 0 16 16"
+                fill="none"
+                aria-hidden="true"
+              >
+                <path
+                  d="M4 4l8 8M12 4l-8 8"
+                  stroke="currentColor"
+                  stroke-width="1.6"
+                  stroke-linecap="round"
+                />
               </svg>
             </button>
             {#if store.replayRunId === run.id}
-              <button class="replay-btn stop" title="Stop replay" onclick={() => act((a) => a.stopReplay())}>
+              <button
+                class="replay-btn stop"
+                title="Stop replay"
+                onclick={() => act((a) => a.stopReplay())}
+              >
                 Stop
               </button>
             {:else}
@@ -101,8 +131,16 @@
                     a.startReplay(run.id).catch(() => {});
                   })}
               >
-                <svg width="9" height="9" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-                  <path d="M4.5 2.8v10.4a.6.6 0 0 0 .92.5l8.2-5.2a.6.6 0 0 0 0-1L5.42 2.3a.6.6 0 0 0-.92.5z" />
+                <svg
+                  width="9"
+                  height="9"
+                  viewBox="0 0 16 16"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M4.5 2.8v10.4a.6.6 0 0 0 .92.5l8.2-5.2a.6.6 0 0 0 0-1L5.42 2.3a.6.6 0 0 0-.92.5z"
+                  />
                 </svg>
                 Replay
               </button>

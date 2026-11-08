@@ -90,10 +90,7 @@ export interface TypecheckResult {
   /** Errors not attributable to a specific edge, keyed by definition. */
   defErrors: Record<DefinitionId, string[]>;
   /** All raw diagnostics per generated file (for the code pane gutter). */
-  fileDiagnostics: Record<
-    string,
-    { message: string; start: number; length: number }[]
-  >;
+  fileDiagnostics: Record<string, { message: string; start: number; length: number }[]>;
 }
 
 export interface TypeService {
@@ -129,13 +126,65 @@ export interface ValueSnapshot {
  * nodes traversed from the entry down to (but excluding) the current frame's
  * own nodes. Root frame = []. */
 export type TraceEvent =
-  | { type: 'node-start'; seq: number; t: number; callPath: NodeId[]; defId: DefinitionId; nodeId: NodeId }
-  | { type: 'node-end'; seq: number; t: number; callPath: NodeId[]; defId: DefinitionId; nodeId: NodeId }
-  | { type: 'port-value'; seq: number; t: number; callPath: NodeId[]; defId: DefinitionId; nodeId: NodeId; portId: PortId; snapshot: ValueSnapshot }
-  | { type: 'call-enter'; seq: number; t: number; callPath: NodeId[]; callerNodeId: NodeId; callerDefId: DefinitionId; defId: DefinitionId }
-  | { type: 'call-exit'; seq: number; t: number; callPath: NodeId[]; callerNodeId: NodeId; callerDefId: DefinitionId; defId: DefinitionId }
-  | { type: 'log'; seq: number; t: number; level: 'log' | 'warn' | 'error'; parts: ValueSnapshot[] }
-  | { type: 'error'; seq: number; t: number; message: string; defId?: DefinitionId; nodeId?: NodeId };
+  | {
+      type: 'node-start';
+      seq: number;
+      t: number;
+      callPath: NodeId[];
+      defId: DefinitionId;
+      nodeId: NodeId;
+    }
+  | {
+      type: 'node-end';
+      seq: number;
+      t: number;
+      callPath: NodeId[];
+      defId: DefinitionId;
+      nodeId: NodeId;
+    }
+  | {
+      type: 'port-value';
+      seq: number;
+      t: number;
+      callPath: NodeId[];
+      defId: DefinitionId;
+      nodeId: NodeId;
+      portId: PortId;
+      snapshot: ValueSnapshot;
+    }
+  | {
+      type: 'call-enter';
+      seq: number;
+      t: number;
+      callPath: NodeId[];
+      callerNodeId: NodeId;
+      callerDefId: DefinitionId;
+      defId: DefinitionId;
+    }
+  | {
+      type: 'call-exit';
+      seq: number;
+      t: number;
+      callPath: NodeId[];
+      callerNodeId: NodeId;
+      callerDefId: DefinitionId;
+      defId: DefinitionId;
+    }
+  | {
+      type: 'log';
+      seq: number;
+      t: number;
+      level: 'log' | 'warn' | 'error';
+      parts: ValueSnapshot[];
+    }
+  | {
+      type: 'error';
+      seq: number;
+      t: number;
+      message: string;
+      defId?: DefinitionId;
+      nodeId?: NodeId;
+    };
 
 export type RunStatus = 'ok' | 'error' | 'cancelled' | 'timeout';
 
@@ -223,7 +272,10 @@ export interface AppActions {
   setRunPinned(runId: string, pinned: boolean): Promise<void>;
   deleteRun(runId: string): Promise<void>;
   /** Live-wire validation used by the canvas while dragging a connection. */
-  canConnect(from: { node: NodeId; port: PortId }, to: { node: NodeId; port: PortId }): boolean;
+  canConnect(
+    from: { node: NodeId; port: PortId },
+    to: { node: NodeId; port: PortId },
+  ): boolean;
 }
 
 let registered: AppActions | null = null;

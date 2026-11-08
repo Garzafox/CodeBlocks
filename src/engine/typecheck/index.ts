@@ -79,8 +79,7 @@ class Checker {
     const host: ts.LanguageServiceHost = {
       getCompilationSettings: () => COMPILER_OPTIONS,
       getScriptFileNames: () => [...this.docs.keys(), ENV_PATH],
-      getScriptVersion: (fileName) =>
-        this.docs.get(fileName)?.version.toString() ?? '1',
+      getScriptVersion: (fileName) => this.docs.get(fileName)?.version.toString() ?? '1',
       getScriptSnapshot: (fileName) => this.snapshotFor(fileName),
       getCurrentDirectory: () => '/',
       getDefaultLibFileName: (options) => '/' + ts.getDefaultLibFileName(options),
@@ -137,7 +136,9 @@ class Checker {
               pathToDefId.get(file.path) ??
               // The entry wrapper has no node spans of its own; attribute its
               // errors to the def generated at definitions/main.ts.
-              (file.path === 'main.ts' ? pathToDefId.get('definitions/main.ts') : undefined);
+              (file.path === 'main.ts'
+                ? pathToDefId.get('definitions/main.ts')
+                : undefined);
             if (defId) (result.defErrors[defId] ??= []).push(message);
           }
         }

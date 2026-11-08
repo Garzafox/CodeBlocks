@@ -238,7 +238,12 @@
   }
 </script>
 
-<div class="canvas-host" ondragover={handleDragOver} ondrop={handleDrop} role="presentation">
+<div
+  class="canvas-host"
+  ondragover={handleDragOver}
+  ondrop={handleDrop}
+  role="presentation"
+>
   <SvelteFlow
     bind:nodes
     bind:edges

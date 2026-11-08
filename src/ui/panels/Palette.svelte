@@ -156,8 +156,7 @@
     const q = query.trim().toLowerCase();
     if (q === '') return blocks;
     return blocks.filter(
-      (b) =>
-        b.label.toLowerCase().includes(q) || b.hint.toLowerCase().includes(q),
+      (b) => b.label.toLowerCase().includes(q) || b.hint.toLowerCase().includes(q),
     );
   });
 
@@ -186,9 +185,7 @@
     const def = store.currentDef;
     if (def?.kind === 'graph' && def.body.nodes.length > 0) {
       x = Math.max(...def.body.nodes.map((n) => n.x)) + 240;
-      y = Math.round(
-        def.body.nodes.reduce((s, n) => s + n.y, 0) / def.body.nodes.length,
-      );
+      y = Math.round(def.body.nodes.reduce((s, n) => s + n.y, 0) / def.body.nodes.length);
     }
     const k = placeSeq++ % 5;
     return { x: x + k * 24, y: y + k * 24 };
@@ -228,7 +225,12 @@
   <div class="search-wrap">
     <svg width="13" height="13" viewBox="0 0 16 16" fill="none" aria-hidden="true">
       <circle cx="7" cy="7" r="4.5" stroke="currentColor" stroke-width="1.5" />
-      <path d="M10.5 10.5L14 14" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+      <path
+        d="M10.5 10.5L14 14"
+        stroke="currentColor"
+        stroke-width="1.5"
+        stroke-linecap="round"
+      />
     </svg>
     <input
       class="search"
@@ -295,68 +297,83 @@
           <span class="section-count">{section.defs.length}</span>
         </button>
         {#if isOpen(section.title)}
-        <div class="section-body" transition:slide={{ duration: 160, easing: cubicOut }}>
-        {#each section.defs as d (d.id)}
           <div
-            class="row"
-            role="button"
-            tabindex="0"
-            draggable="true"
-            title={d.description ?? d.name}
-            ondragstart={(e) => startDrag(e, { type: 'call', defId: d.id })}
-            onclick={() => placeDef(d)}
-            onkeydown={(e) => keyActivate(e, () => placeDef(d))}
+            class="section-body"
+            transition:slide={{ duration: 160, easing: cubicOut }}
           >
-            <span class="dot" style:background={categoryColor(d.category)}></span>
-            <span class="row-main">
-              <span class="row-name">
-                {d.name}
-                {#if d.kind === 'code' && d.isEffect}
-                  <span class="fx" title="Effect">⚡</span>
-                {/if}
-              </span>
-              {#if d.description}
-                <span class="row-desc">{d.description}</span>
-              {/if}
-            </span>
-            <span class="row-tools">
-              <span
-                class="chip"
+            {#each section.defs as d (d.id)}
+              <div
+                class="row"
                 role="button"
                 tabindex="0"
                 draggable="true"
-                title="Place as ƒ reference (for map / filter / reduce)"
-                ondragstart={(e) => {
-                  e.stopPropagation();
-                  startDrag(e, { type: 'fnref', defId: d.id });
-                }}
-                onclick={(e) => {
-                  e.stopPropagation();
-                  placeFnRef(d);
-                }}
-                onkeydown={(e) => {
-                  e.stopPropagation();
-                  keyActivate(e, () => placeFnRef(d));
-                }}
-              >ƒ</span>
-              {#if d.origin === 'user' && d.kind === 'graph'}
-                <button
-                  class="chip open"
-                  title="Open definition"
-                  onclick={(e) => {
-                    e.stopPropagation();
-                    store.drillIn(d.id);
-                  }}
-                >
-                  <svg width="10" height="10" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <path d="M5 3l6 5-6 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-                  </svg>
-                </button>
-              {/if}
-            </span>
+                title={d.description ?? d.name}
+                ondragstart={(e) => startDrag(e, { type: 'call', defId: d.id })}
+                onclick={() => placeDef(d)}
+                onkeydown={(e) => keyActivate(e, () => placeDef(d))}
+              >
+                <span class="dot" style:background={categoryColor(d.category)}></span>
+                <span class="row-main">
+                  <span class="row-name">
+                    {d.name}
+                    {#if d.kind === 'code' && d.isEffect}
+                      <span class="fx" title="Effect">⚡</span>
+                    {/if}
+                  </span>
+                  {#if d.description}
+                    <span class="row-desc">{d.description}</span>
+                  {/if}
+                </span>
+                <span class="row-tools">
+                  <span
+                    class="chip"
+                    role="button"
+                    tabindex="0"
+                    draggable="true"
+                    title="Place as ƒ reference (for map / filter / reduce)"
+                    ondragstart={(e) => {
+                      e.stopPropagation();
+                      startDrag(e, { type: 'fnref', defId: d.id });
+                    }}
+                    onclick={(e) => {
+                      e.stopPropagation();
+                      placeFnRef(d);
+                    }}
+                    onkeydown={(e) => {
+                      e.stopPropagation();
+                      keyActivate(e, () => placeFnRef(d));
+                    }}>ƒ</span
+                  >
+                  {#if d.origin === 'user' && d.kind === 'graph'}
+                    <button
+                      class="chip open"
+                      title="Open definition"
+                      onclick={(e) => {
+                        e.stopPropagation();
+                        store.drillIn(d.id);
+                      }}
+                    >
+                      <svg
+                        width="10"
+                        height="10"
+                        viewBox="0 0 16 16"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="M5 3l6 5-6 5"
+                          stroke="currentColor"
+                          stroke-width="1.8"
+                          stroke-linecap="round"
+                          stroke-linejoin="round"
+                        />
+                      </svg>
+                    </button>
+                  {/if}
+                </span>
+              </div>
+            {/each}
           </div>
-        {/each}
-        </div>
         {/if}
       </div>
     {/each}
@@ -389,26 +406,29 @@
           <span class="section-count">{visibleBlocks.length}</span>
         </button>
         {#if isOpen(BLOCKS_SECTION)}
-        <div class="section-body" transition:slide={{ duration: 160, easing: cubicOut }}>
-        {#each visibleBlocks as b (b.key)}
           <div
-            class="row"
-            role="button"
-            tabindex="0"
-            draggable="true"
-            title={b.hint}
-            ondragstart={(e) => startDrag(e, b.payload)}
-            onclick={() => placeBlock(b)}
-            onkeydown={(e) => keyActivate(e, () => placeBlock(b))}
+            class="section-body"
+            transition:slide={{ duration: 160, easing: cubicOut }}
           >
-            <span class="dot hollow" style:border-color={b.color}></span>
-            <span class="row-main">
-              <span class="row-name">{b.label}</span>
-              <span class="row-desc">{b.hint}</span>
-            </span>
+            {#each visibleBlocks as b (b.key)}
+              <div
+                class="row"
+                role="button"
+                tabindex="0"
+                draggable="true"
+                title={b.hint}
+                ondragstart={(e) => startDrag(e, b.payload)}
+                onclick={() => placeBlock(b)}
+                onkeydown={(e) => keyActivate(e, () => placeBlock(b))}
+              >
+                <span class="dot hollow" style:border-color={b.color}></span>
+                <span class="row-main">
+                  <span class="row-name">{b.label}</span>
+                  <span class="row-desc">{b.hint}</span>
+                </span>
+              </div>
+            {/each}
           </div>
-        {/each}
-        </div>
         {/if}
       </div>
     {/if}
@@ -422,13 +442,13 @@
     <button
       class="new-btn"
       title="Create a reusable graph function"
-      onclick={() => store.drillIn(store.createGraphDefinition())}
-    >+ Function</button>
+      onclick={() => store.drillIn(store.createGraphDefinition())}>+ Function</button
+    >
     <button
       class="new-btn"
       title="Create a TypeScript code node (escape hatch)"
-      onclick={() => store.drillIn(store.createCodeDefinition())}
-    >+ Code node</button>
+      onclick={() => store.drillIn(store.createCodeDefinition())}>+ Code node</button
+    >
   </div>
 </div>
 

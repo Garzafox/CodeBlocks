@@ -29,8 +29,7 @@ import { snapshotValue } from './snapshot';
 const DEFAULT_MAX_DEPTH = 500;
 
 /** Shared tail for both ways runaway recursion can end. */
-export const RECURSION_HELP =
-  'check that every recursive path reaches a base case';
+export const RECURSION_HELP = 'check that every recursive path reaches a base case';
 
 /** Did the JS engine run out of stack? Matched on the message rather than the
  * error class: V8 and JavaScriptCore throw a `RangeError` reading "Maximum
@@ -194,7 +193,8 @@ export class TraceRuntime implements TraceApi {
       defId,
       callerNodeId: caller?.nodeId ?? null,
       callerDefId: caller?.defId ?? null,
-      path: caller && parent ? [...parent.path, caller.nodeId] : parent ? parent.path : [],
+      path:
+        caller && parent ? [...parent.path, caller.nodeId] : parent ? parent.path : [],
       lastStarted: null,
     });
     if (caller && parent) {

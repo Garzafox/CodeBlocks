@@ -22,7 +22,7 @@
 
   /* Lines & borders */
   --border-panel: rgba(0, 0, 0, 0.08);
-  --border-node: rgba(0, 0, 0, 0.10);
+  --border-node: rgba(0, 0, 0, 0.1);
   --border-strong: rgba(0, 0, 0, 0.16);
 
   /* Accent (system-blue family) */
@@ -69,14 +69,13 @@
 
   /* Panels & chrome */
   --panel-radius: 14px;
-  --panel-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 12px 40px rgba(0, 0, 0, 0.10);
+  --panel-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 12px 40px rgba(0, 0, 0, 0.1);
   --toolbar-h: 52px;
 
   /* Typography */
-  --font-ui: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI',
-    system-ui, sans-serif;
-  --font-mono: 'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas,
-    monospace;
+  --font-ui:
+    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'SF Mono', ui-monospace, 'JetBrains Mono', Menlo, Consolas, monospace;
   --fs-xs: 10.5px;
   --fs-sm: 12px;
   --fs-md: 13.5px;

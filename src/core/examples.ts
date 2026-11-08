@@ -48,15 +48,34 @@ export function fibonacciProject(): Project {
         description: 'Entry point',
         body: {
           nodes: [
-            { id: 'n_seed', kind: 'literal', literalType: 'number', literalValue: 10, x: 80, y: 240 },
+            {
+              id: 'n_seed',
+              kind: 'literal',
+              literalType: 'number',
+              literalValue: 10,
+              x: 80,
+              y: 240,
+            },
             { id: 'n_fib', kind: 'call', defId: 'def_fib', x: 340, y: 240 },
             { id: 'n_log', kind: 'call', defId: 'lib.log', x: 620, y: 240 },
             { id: 'n_out', kind: 'output', x: 900, y: 240 },
           ],
           edges: [
-            { id: 'e_m1', from: { node: 'n_seed', port: 'out' }, to: { node: 'n_fib', port: 'n' } },
-            { id: 'e_m2', from: { node: 'n_fib', port: 'out' }, to: { node: 'n_log', port: 'value' } },
-            { id: 'e_m3', from: { node: 'n_log', port: 'out' }, to: { node: 'n_out', port: 'in' } },
+            {
+              id: 'e_m1',
+              from: { node: 'n_seed', port: 'out' },
+              to: { node: 'n_fib', port: 'n' },
+            },
+            {
+              id: 'e_m2',
+              from: { node: 'n_fib', port: 'out' },
+              to: { node: 'n_log', port: 'value' },
+            },
+            {
+              id: 'e_m3',
+              from: { node: 'n_log', port: 'out' },
+              to: { node: 'n_out', port: 'in' },
+            },
           ],
         },
       },
@@ -70,9 +89,30 @@ export function fibonacciProject(): Project {
         returnType: 'number',
         body: {
           nodes: [
-            { id: 'n_n', kind: 'input', portName: 'n', declaredType: 'number', x: 60, y: 260 },
-            { id: 'n_two', kind: 'literal', literalType: 'number', literalValue: 2, x: 60, y: 400 },
-            { id: 'n_one', kind: 'literal', literalType: 'number', literalValue: 1, x: 60, y: 540 },
+            {
+              id: 'n_n',
+              kind: 'input',
+              portName: 'n',
+              declaredType: 'number',
+              x: 60,
+              y: 260,
+            },
+            {
+              id: 'n_two',
+              kind: 'literal',
+              literalType: 'number',
+              literalValue: 2,
+              x: 60,
+              y: 400,
+            },
+            {
+              id: 'n_one',
+              kind: 'literal',
+              literalType: 'number',
+              literalValue: 1,
+              x: 60,
+              y: 540,
+            },
             { id: 'n_base', kind: 'call', defId: 'lib.lessThan', x: 340, y: 120 },
             { id: 'n_sub1', kind: 'call', defId: 'lib.subtract', x: 340, y: 400 },
             { id: 'n_sub2', kind: 'call', defId: 'lib.subtract', x: 340, y: 560 },
@@ -84,22 +124,78 @@ export function fibonacciProject(): Project {
           ],
           edges: [
             // base case: n < 2
-            { id: 'e_f1', from: { node: 'n_n', port: 'out' }, to: { node: 'n_base', port: 'a' } },
-            { id: 'e_f2', from: { node: 'n_two', port: 'out' }, to: { node: 'n_base', port: 'b' } },
+            {
+              id: 'e_f1',
+              from: { node: 'n_n', port: 'out' },
+              to: { node: 'n_base', port: 'a' },
+            },
+            {
+              id: 'e_f2',
+              from: { node: 'n_two', port: 'out' },
+              to: { node: 'n_base', port: 'b' },
+            },
             // recursive case: fib(n - 1) + fib(n - 2)
-            { id: 'e_f3', from: { node: 'n_n', port: 'out' }, to: { node: 'n_sub1', port: 'a' } },
-            { id: 'e_f4', from: { node: 'n_one', port: 'out' }, to: { node: 'n_sub1', port: 'b' } },
-            { id: 'e_f5', from: { node: 'n_n', port: 'out' }, to: { node: 'n_sub2', port: 'a' } },
-            { id: 'e_f6', from: { node: 'n_two', port: 'out' }, to: { node: 'n_sub2', port: 'b' } },
-            { id: 'e_f7', from: { node: 'n_sub1', port: 'out' }, to: { node: 'n_rec1', port: 'n' } },
-            { id: 'e_f8', from: { node: 'n_sub2', port: 'out' }, to: { node: 'n_rec2', port: 'n' } },
-            { id: 'e_f9', from: { node: 'n_rec1', port: 'out' }, to: { node: 'n_add', port: 'a' } },
-            { id: 'e_f10', from: { node: 'n_rec2', port: 'out' }, to: { node: 'n_add', port: 'b' } },
+            {
+              id: 'e_f3',
+              from: { node: 'n_n', port: 'out' },
+              to: { node: 'n_sub1', port: 'a' },
+            },
+            {
+              id: 'e_f4',
+              from: { node: 'n_one', port: 'out' },
+              to: { node: 'n_sub1', port: 'b' },
+            },
+            {
+              id: 'e_f5',
+              from: { node: 'n_n', port: 'out' },
+              to: { node: 'n_sub2', port: 'a' },
+            },
+            {
+              id: 'e_f6',
+              from: { node: 'n_two', port: 'out' },
+              to: { node: 'n_sub2', port: 'b' },
+            },
+            {
+              id: 'e_f7',
+              from: { node: 'n_sub1', port: 'out' },
+              to: { node: 'n_rec1', port: 'n' },
+            },
+            {
+              id: 'e_f8',
+              from: { node: 'n_sub2', port: 'out' },
+              to: { node: 'n_rec2', port: 'n' },
+            },
+            {
+              id: 'e_f9',
+              from: { node: 'n_rec1', port: 'out' },
+              to: { node: 'n_add', port: 'a' },
+            },
+            {
+              id: 'e_f10',
+              from: { node: 'n_rec2', port: 'out' },
+              to: { node: 'n_add', port: 'b' },
+            },
             // pick a branch
-            { id: 'e_f11', from: { node: 'n_base', port: 'out' }, to: { node: 'n_sel', port: 'condition' } },
-            { id: 'e_f12', from: { node: 'n_n', port: 'out' }, to: { node: 'n_sel', port: 'then' } },
-            { id: 'e_f13', from: { node: 'n_add', port: 'out' }, to: { node: 'n_sel', port: 'otherwise' } },
-            { id: 'e_f14', from: { node: 'n_sel', port: 'out' }, to: { node: 'n_out', port: 'in' } },
+            {
+              id: 'e_f11',
+              from: { node: 'n_base', port: 'out' },
+              to: { node: 'n_sel', port: 'condition' },
+            },
+            {
+              id: 'e_f12',
+              from: { node: 'n_n', port: 'out' },
+              to: { node: 'n_sel', port: 'then' },
+            },
+            {
+              id: 'e_f13',
+              from: { node: 'n_add', port: 'out' },
+              to: { node: 'n_sel', port: 'otherwise' },
+            },
+            {
+              id: 'e_f14',
+              from: { node: 'n_sel', port: 'out' },
+              to: { node: 'n_out', port: 'in' },
+            },
           ],
         },
       },
@@ -111,7 +207,8 @@ export const projectExamples: ProjectExample[] = [
   {
     id: 'starter',
     name: 'Starter',
-    description: 'Literals, a nested definition, map over a function reference, and an effect',
+    description:
+      'Literals, a nested definition, map over a function reference, and an effect',
     build: seedProject,
   },
   {

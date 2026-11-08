@@ -179,8 +179,7 @@ function previewValue(v: unknown, depth: number, seen: Set<object>): string {
   if (obj instanceof Promise) return 'Promise';
   if (obj instanceof ArrayBuffer) return `ArrayBuffer(${obj.byteLength})`;
   if (ArrayBuffer.isView(obj)) {
-    const length =
-      (obj as { length?: number }).length ?? obj.byteLength;
+    const length = (obj as { length?: number }).length ?? obj.byteLength;
     return `${obj.constructor?.name ?? 'TypedArray'}(${length})`;
   }
 
@@ -209,11 +208,7 @@ function previewValue(v: unknown, depth: number, seen: Set<object>): string {
     const parts = keys.slice(0, PREVIEW_ITEMS).map((key) => {
       let inner: string;
       try {
-        inner = previewValue(
-          (obj as Record<string, unknown>)[key],
-          depth + 1,
-          seen,
-        );
+        inner = previewValue((obj as Record<string, unknown>)[key], depth + 1, seen);
       } catch {
         inner = MARK;
       }

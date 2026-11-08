@@ -16,9 +16,11 @@
 
 import type { CodeDefinition } from '../core/types';
 
-const def = (
-  partial: Omit<CodeDefinition, 'kind' | 'origin'>,
-): CodeDefinition => ({ kind: 'code', origin: 'library', ...partial });
+const def = (partial: Omit<CodeDefinition, 'kind' | 'origin'>): CodeDefinition => ({
+  kind: 'code',
+  origin: 'library',
+  ...partial,
+});
 
 export const libraryDefinitions: CodeDefinition[] = [
   // --- Math ---------------------------------------------------------------

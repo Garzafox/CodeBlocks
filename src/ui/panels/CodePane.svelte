@@ -46,7 +46,7 @@
   const files = $derived(store.generatedFiles);
   const openFile = $derived(files.find((f) => f.path === openPath) ?? null);
   const diags = $derived(
-    openPath ? store.typecheck?.fileDiagnostics[openPath] ?? [] : [],
+    openPath ? (store.typecheck?.fileDiagnostics[openPath] ?? []) : [],
   );
   const replayLine = $derived(
     store.replayCodeLine && store.replayCodeLine.path === openPath
@@ -197,11 +197,13 @@
                 {#if line.messages.length > 0}<span class="gutter-dot"></span>{/if}
                 {i + 1}
               </span>
-              <span class="line-text">{#each line.segs as seg, si (si)}<span
+              <span class="line-text"
+                >{#each line.segs as seg, si (si)}<span
                     class="tok"
                     class:squiggle={seg.err}
-                    style:color={seg.color}
-                  >{seg.text}</span>{/each}{#if line.segs.length === 0}&nbsp;{/if}</span>
+                    style:color={seg.color}>{seg.text}</span
+                  >{/each}{#if line.segs.length === 0}&nbsp;{/if}</span
+              >
             </div>
           {/each}
         </div>

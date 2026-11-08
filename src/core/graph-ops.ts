@@ -39,11 +39,7 @@ export function outgoingEdges(body: GraphBody, node: NodeId): GraphEdge[] {
 }
 
 /** Would adding from→to create a cycle? (DFS from `to` looking for `from`.) */
-export function wouldCreateCycle(
-  body: GraphBody,
-  from: NodeId,
-  to: NodeId,
-): boolean {
+export function wouldCreateCycle(body: GraphBody, from: NodeId, to: NodeId): boolean {
   if (from === to) return true;
   const adj = new Map<NodeId, NodeId[]>();
   for (const e of body.edges) {
@@ -64,12 +60,7 @@ export function wouldCreateCycle(
 }
 
 export type ConnectProblem =
-  | 'missing-node'
-  | 'missing-port'
-  | 'cycle'
-  | 'self'
-  | 'not-an-output'
-  | 'not-an-input';
+  'missing-node' | 'missing-port' | 'cycle' | 'self' | 'not-an-output' | 'not-an-input';
 
 /** Structural validation only — type validation is the type service's job.
  * Replacing an existing wire on the target port is allowed (the store swaps

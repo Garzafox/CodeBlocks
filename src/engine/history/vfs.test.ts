@@ -6,10 +6,17 @@ import { exportProjectZip } from '../vfs';
 const files: GeneratedFile[] = [
   { path: 'main.ts', content: "import { main } from './definitions/main';\nmain();\n" },
   { path: 'definitions/main.ts', content: 'export function main() {\n  return 42;\n}\n' },
-  { path: 'definitions/double.ts', content: 'export function double(x: number) {\n  return x * 2;\n}\n' },
+  {
+    path: 'definitions/double.ts',
+    content: 'export function double(x: number) {\n  return x * 2;\n}\n',
+  },
 ];
 
-const projectJson = JSON.stringify({ name: 'My Project!', entryDefId: 'def_main', definitions: {} });
+const projectJson = JSON.stringify({
+  name: 'My Project!',
+  entryDefId: 'def_main',
+  definitions: {},
+});
 
 async function unzip(blob: Blob): Promise<Record<string, Uint8Array>> {
   return unzipSync(new Uint8Array(await blob.arrayBuffer()));

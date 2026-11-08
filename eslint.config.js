@@ -60,12 +60,11 @@ export default tseslint.config(
         'error',
         {
           selector:
-            "CallExpression[callee.name=/^\\$(state|derived|effect|props|bindable|inspect|host)$/]",
+            'CallExpression[callee.name=/^\\$(state|derived|effect|props|bindable|inspect|host)$/]',
           message: 'Svelte runes are not allowed in src/core and src/engine.',
         },
         {
-          selector:
-            "CallExpression[callee.object.name=/^\\$(state|derived|effect)$/]",
+          selector: 'CallExpression[callee.object.name=/^\\$(state|derived|effect)$/]',
           message: 'Svelte runes are not allowed in src/core and src/engine.',
         },
       ],

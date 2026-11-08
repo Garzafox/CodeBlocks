@@ -25,7 +25,7 @@
   const typeText = $derived(
     data
       ? (store.typecheck?.portTypes[portTypeKey(data.defId, source, OUT_PORT)] ??
-        data.declaredTypeText)
+          data.declaredTypeText)
       : undefined,
   );
   const stroke = $derived(errors.length > 0 ? 'var(--error)' : typeColorOf(typeText));

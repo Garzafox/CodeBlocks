@@ -2,12 +2,7 @@
   import { store } from '../../core/project.svelte';
   import { declaredPortType, nodePorts } from '../../core/ports';
   import { isRecursive } from '../../core/graph-ops';
-  import type {
-    DefinitionId,
-    GraphNode,
-    LiteralType,
-    NodeId,
-  } from '../../core/types';
+  import type { DefinitionId, GraphNode, LiteralType, NodeId } from '../../core/types';
   import { categoryColor } from './panel-utils';
 
   const LITERAL_TYPES: LiteralType[] = ['number', 'string', 'boolean', 'json'];
@@ -36,11 +31,9 @@
   const callNode = $derived(
     selNode && (selNode.kind === 'call' || selNode.kind === 'fnref') ? selNode : null,
   );
-  const nodeDef = $derived(
-    callNode?.defId ? store.index.get(callNode.defId) : undefined,
-  );
+  const nodeDef = $derived(callNode?.defId ? store.index.get(callNode.defId) : undefined);
   const edgeErrors = $derived(
-    selEdge ? store.typecheck?.edgeErrors[selEdge.id] ?? [] : [],
+    selEdge ? (store.typecheck?.edgeErrors[selEdge.id] ?? []) : [],
   );
 
   // --- JSON literal draft (local until it parses) --------------------------
@@ -82,7 +75,7 @@
         if (typeof next !== 'number' || !Number.isFinite(next)) next = 0;
         break;
       case 'string':
-        next = typeof v === 'string' ? v : JSON.stringify(v) ?? '';
+        next = typeof v === 'string' ? v : (JSON.stringify(v) ?? '');
         break;
       case 'boolean':
         next = Boolean(v);
@@ -157,7 +150,9 @@
   <div class="scroll">
     {#if selNode}
       <div class="head">
-        <span class="head-kind">{selNode.kind === 'fnref' ? 'ƒ reference' : selNode.kind}</span>
+        <span class="head-kind"
+          >{selNode.kind === 'fnref' ? 'ƒ reference' : selNode.kind}</span
+        >
         <span class="head-id">{selNode.id}</span>
       </div>
 
@@ -169,8 +164,8 @@
               <button
                 class="seg"
                 class:active={litNode.literalType === t}
-                onclick={() => switchLiteralType(litNode, t)}
-              >{t}</button>
+                onclick={() => switchLiteralType(litNode, t)}>{t}</button
+              >
             {/each}
           </div>
         </div>
@@ -193,14 +188,16 @@
               type="text"
               spellcheck="false"
               value={typeof litNode.literalValue === 'string' ? litNode.literalValue : ''}
-              oninput={(e) => store.updateLiteral(litNode.id, 'string', e.currentTarget.value)}
+              oninput={(e) =>
+                store.updateLiteral(litNode.id, 'string', e.currentTarget.value)}
             />
           {:else if litNode.literalType === 'boolean'}
             <label class="check">
               <input
                 type="checkbox"
                 checked={litNode.literalValue === true}
-                onchange={(e) => store.updateLiteral(litNode.id, 'boolean', e.currentTarget.checked)}
+                onchange={(e) =>
+                  store.updateLiteral(litNode.id, 'boolean', e.currentTarget.checked)}
               />
               <span class="mono">{litNode.literalValue === true ? 'true' : 'false'}</span>
             </label>
@@ -209,8 +206,7 @@
               class="code json"
               spellcheck="false"
               bind:value={jsonDraft}
-              oninput={() => applyJson(litNode)}
-            ></textarea>
+              oninput={() => applyJson(litNode)}></textarea>
             {#if jsonError}
               <div class="err-msg mono">{jsonError}</div>
             {/if}
@@ -245,7 +241,9 @@
                 e.currentTarget.value.trim() || 'unknown',
               )}
           />
-          <p class="hint">Becomes a parameter of {store.currentDef?.name ?? 'this function'}.</p>
+          <p class="hint">
+            Becomes a parameter of {store.currentDef?.name ?? 'this function'}.
+          </p>
         </div>
       {:else if callNode}
         <div class="group">
@@ -292,7 +290,9 @@
                 <span class="pdir" class:out={p.direction === 'out'}>{p.direction}</span>
                 <span class="pname">
                   {p.label}
-                  {#if p.lazy}<span class="lazy" title="Lazy — only evaluated when taken">lazy</span>{/if}
+                  {#if p.lazy}<span class="lazy" title="Lazy — only evaluated when taken"
+                      >lazy</span
+                    >{/if}
                 </span>
                 <span class="ptype mono" title={typeText}>{typeText}</span>
               </div>
@@ -307,8 +307,8 @@
               class="code codedef"
               spellcheck="false"
               value={nodeDef.code}
-              oninput={(e) => store.updateCodeDefinition(nodeDef.id, e.currentTarget.value)}
-            ></textarea>
+              oninput={(e) =>
+                store.updateCodeDefinition(nodeDef.id, e.currentTarget.value)}></textarea>
             {#each defErrorsFor(nodeDef.id) as msg (msg)}
               <div class="err-msg mono">{msg}</div>
             {/each}
@@ -317,8 +317,8 @@
       {:else if selNode.kind === 'output'}
         <div class="group">
           <p class="hint">
-            Return value of {store.currentDef?.name ?? 'this function'} — the wired
-            expression becomes the function's result.
+            Return value of {store.currentDef?.name ?? 'this function'} — the wired expression
+            becomes the function's result.
           </p>
         </div>
       {/if}
@@ -358,7 +358,12 @@
             onchange={(e) => store.renameDefinition(def.id, e.currentTarget.value)}
           />
         {:else}
-          <div class="field ro mono" title={def.id === store.project.entryDefId ? 'The entry point is always named main' : 'Library definitions cannot be renamed'}>
+          <div
+            class="field ro mono"
+            title={def.id === store.project.entryDefId
+              ? 'The entry point is always named main'
+              : 'Library definitions cannot be renamed'}
+          >
             {def.name}
           </div>
         {/if}
@@ -390,20 +395,19 @@
           />
           {#if needsReturnType}
             <p class="hint warn">
-              Required here: TypeScript cannot work out what {def.name} returns
-              while it is calling itself.
+              Required here: TypeScript cannot work out what {def.name} returns while it is
+              calling itself.
             </p>
           {:else if !currentIsRecursive}
             <p class="hint">Leave blank to let TypeScript infer it from the body.</p>
           {:else if def.returnType}
             <p class="hint">
-              {def.name} calls itself — this annotation is what keeps the recursion
-              typeable.
+              {def.name} calls itself — this annotation is what keeps the recursion typeable.
             </p>
           {:else}
             <p class="hint">
-              {def.name} calls itself. TypeScript inferred this one, but recursion
-              often needs the type spelled out.
+              {def.name} calls itself. TypeScript inferred this one, but recursion often needs
+              the type spelled out.
             </p>
           {/if}
         </div>
@@ -440,8 +444,8 @@
             : def.id === store.project.entryDefId
               ? 'The entry point cannot be deleted'
               : 'Delete this definition'}
-          onclick={() => tryDelete(def.id)}
-        >Delete definition</button>
+          onclick={() => tryDelete(def.id)}>Delete definition</button
+        >
         {#if deleteMsg}
           <div class="err-msg">{deleteMsg}</div>
         {/if}

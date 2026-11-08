@@ -159,7 +159,9 @@ export function buildFlowNodes(
       declaredTypes[p.id] = declaredPortType(n, p, index);
     }
     const ref =
-      (n.kind === 'call' || n.kind === 'fnref') && n.defId ? index.get(n.defId) : undefined;
+      (n.kind === 'call' || n.kind === 'fnref') && n.defId
+        ? index.get(n.defId)
+        : undefined;
     const data: BlockNodeData = {
       defId,
       node: { ...n },

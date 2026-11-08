@@ -42,13 +42,26 @@
     {:else if codeDef}
       <div class="empty-surface">
         <div class="empty-card">
-          <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" class="empty-glyph">
-            <path d="M8.5 7 4 12l4.5 5M15.5 7 20 12l-4.5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          <svg
+            viewBox="0 0 24 24"
+            width="28"
+            height="28"
+            aria-hidden="true"
+            class="empty-glyph"
+          >
+            <path
+              d="M8.5 7 4 12l4.5 5M15.5 7 20 12l-4.5 5"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
           </svg>
           <h2>{codeDef.name}</h2>
           <p>
-            This is a code definition — it has no canvas. Edit its TypeScript
-            source in the Inspector.
+            This is a code definition — it has no canvas. Edit its TypeScript source in
+            the Inspector.
           </p>
           <pre class="code-preview">{codeDef.code}</pre>
           <button class="open-inspector" onclick={openInspector}>Open Inspector</button>
@@ -59,7 +72,9 @@
         <div class="empty-card">
           <h2>Nothing here</h2>
           <p>This definition no longer exists.</p>
-          <button class="open-inspector" onclick={() => store.popTo(0)}>Back to main</button>
+          <button class="open-inspector" onclick={() => store.popTo(0)}
+            >Back to main</button
+          >
         </div>
       </div>
     {/if}
@@ -271,7 +286,9 @@
     padding: 6px 0;
     border-radius: 8px;
     cursor: pointer;
-    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    transition:
+      background var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
   }
   .tab:hover {
     background: var(--bg-hover);

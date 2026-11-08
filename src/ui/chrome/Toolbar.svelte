@@ -82,9 +82,33 @@
     <span class="app-mark" title="CodeBlocks">
       <svg viewBox="0 0 18 18" width="17" height="17" aria-hidden="true">
         <rect x="1.5" y="1.5" width="6.4" height="6.4" rx="1.8" fill="var(--accent)" />
-        <rect x="10.1" y="1.5" width="6.4" height="6.4" rx="1.8" fill="var(--cat-arrays)" opacity="0.85" />
-        <rect x="1.5" y="10.1" width="6.4" height="6.4" rx="1.8" fill="var(--cat-effects)" opacity="0.85" />
-        <rect x="10.1" y="10.1" width="6.4" height="6.4" rx="1.8" fill="var(--cat-project)" opacity="0.85" />
+        <rect
+          x="10.1"
+          y="1.5"
+          width="6.4"
+          height="6.4"
+          rx="1.8"
+          fill="var(--cat-arrays)"
+          opacity="0.85"
+        />
+        <rect
+          x="1.5"
+          y="10.1"
+          width="6.4"
+          height="6.4"
+          rx="1.8"
+          fill="var(--cat-effects)"
+          opacity="0.85"
+        />
+        <rect
+          x="10.1"
+          y="10.1"
+          width="6.4"
+          height="6.4"
+          rx="1.8"
+          fill="var(--cat-project)"
+          opacity="0.85"
+        />
       </svg>
       <span class="app-name">CodeBlocks</span>
     </span>
@@ -108,7 +132,14 @@
       >
         Examples
         <svg viewBox="0 0 16 16" width="9" height="9" aria-hidden="true">
-          <path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          <path
+            d="M3.5 6 8 10.5 12.5 6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
         </svg>
       </button>
 
@@ -152,8 +183,19 @@
     {#if errorCount > 0}
       <span class="pill error" title="Typecheck errors">
         <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">
-          <path d="M8 1.8 15 13.6H1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
-          <path d="M8 6.4v3.2" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+          <path
+            d="M8 1.8 15 13.6H1Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M8 6.4v3.2"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-linecap="round"
+          />
           <circle cx="8" cy="11.6" r="0.9" fill="currentColor" />
         </svg>
         {errorCount}
@@ -161,7 +203,14 @@
     {:else if store.typecheck}
       <span class="pill ok" title="No type errors">
         <svg viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">
-          <path d="M3 8.4 6.5 12 13 4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+          <path
+            d="M3 8.4 6.5 12 13 4.5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
         </svg>
       </span>
     {/if}
@@ -180,16 +229,37 @@
         Cancel
       {:else}
         <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true">
-          <path d="M4.5 2.9c0-.86.93-1.4 1.68-.97l8 4.6a1.12 1.12 0 0 1 0 1.94l-8 4.6a1.12 1.12 0 0 1-1.68-.97Z" fill="currentColor" />
+          <path
+            d="M4.5 2.9c0-.86.93-1.4 1.68-.97l8 4.6a1.12 1.12 0 0 1 0 1.94l-8 4.6a1.12 1.12 0 0 1-1.68-.97Z"
+            fill="currentColor"
+          />
         </svg>
         Run
       {/if}
     </button>
 
-    <button class="tool-btn" onclick={onExport} title="Export project as zip" aria-label="Export project as zip">
+    <button
+      class="tool-btn"
+      onclick={onExport}
+      title="Export project as zip"
+      aria-label="Export project as zip"
+    >
       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-        <path d="M8 2v7.2m0 0L5 6.4m3 2.8 3-2.8" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M2.8 11v1.4a1.6 1.6 0 0 0 1.6 1.6h7.2a1.6 1.6 0 0 0 1.6-1.6V11" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
+        <path
+          d="M8 2v7.2m0 0L5 6.4m3 2.8 3-2.8"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
+        <path
+          d="M2.8 11v1.4a1.6 1.6 0 0 0 1.6 1.6h7.2a1.6 1.6 0 0 0 1.6-1.6V11"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.5"
+          stroke-linecap="round"
+        />
       </svg>
     </button>
 
@@ -204,9 +274,23 @@
       aria-pressed={paletteOpen}
     >
       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-        <rect x="1.8" y="2.6" width="12.4" height="10.8" rx="2" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <rect
+          x="1.8"
+          y="2.6"
+          width="12.4"
+          height="10.8"
+          rx="2"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.4"
+        />
         <path d="M6.2 2.6v10.8" stroke="currentColor" stroke-width="1.4" />
-        <path d="M3.4 5.2h1.4M3.4 7.4h1.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+        <path
+          d="M3.4 5.2h1.4M3.4 7.4h1.4"
+          stroke="currentColor"
+          stroke-width="1.2"
+          stroke-linecap="round"
+        />
       </svg>
     </button>
 
@@ -219,9 +303,23 @@
       aria-pressed={panelOpen}
     >
       <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
-        <rect x="1.8" y="2.6" width="12.4" height="10.8" rx="2" fill="none" stroke="currentColor" stroke-width="1.4" />
+        <rect
+          x="1.8"
+          y="2.6"
+          width="12.4"
+          height="10.8"
+          rx="2"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.4"
+        />
         <path d="M9.8 2.6v10.8" stroke="currentColor" stroke-width="1.4" />
-        <path d="M11.2 5.2h1.4M11.2 7.4h1.4" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" />
+        <path
+          d="M11.2 5.2h1.4M11.2 7.4h1.4"
+          stroke="currentColor"
+          stroke-width="1.2"
+          stroke-linecap="round"
+        />
       </svg>
     </button>
   </div>
@@ -291,7 +389,9 @@
     border-radius: 7px;
     min-width: 60px;
     max-width: 180px;
-    transition: background var(--dur-fast) var(--ease-out), border-color var(--dur-fast) var(--ease-out);
+    transition:
+      background var(--dur-fast) var(--ease-out),
+      border-color var(--dur-fast) var(--ease-out);
   }
   .project-name:hover {
     background: var(--bg-hover);
@@ -481,7 +581,9 @@
     color: var(--text-secondary);
     cursor: pointer;
     flex: none;
-    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    transition:
+      background var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
   }
   .tool-btn:hover {
     background: var(--bg-hover);

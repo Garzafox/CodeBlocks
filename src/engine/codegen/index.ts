@@ -115,7 +115,11 @@ function calleeInfo(
     const sig = parseCodeSignature(def);
     return {
       name: def.name,
-      params: sig.params.map((p) => ({ name: p.name, lazy: p.lazy, optional: p.optional })),
+      params: sig.params.map((p) => ({
+        name: p.name,
+        lazy: p.lazy,
+        optional: p.optional,
+      })),
       isAsync: def.isAsync === true,
       missing: false,
     };
@@ -183,7 +187,11 @@ function emitGraphFunction(opts: EmitOptions, out: Emitter): void {
   };
   const lazyPortsOf = (n: GraphNode): Set<PortId> => {
     if (n.kind !== 'call') return new Set();
-    return new Set(infoOf(n).params.filter((p) => p.lazy).map((p) => p.name));
+    return new Set(
+      infoOf(n)
+        .params.filter((p) => p.lazy)
+        .map((p) => p.name),
+    );
   };
   const isAsyncCall = (n: GraphNode): boolean => n.kind === 'call' && infoOf(n).isAsync;
 
@@ -601,7 +609,16 @@ export function generate(project: Project, index: DefinitionIndex): CodegenResul
       }
       if (deps.length > 0) out.push('\n');
       emitGraphFunction(
-        { def, index, asyncDefs, instrument: false, exported: true, spans, path, problems },
+        {
+          def,
+          index,
+          asyncDefs,
+          instrument: false,
+          exported: true,
+          spans,
+          path,
+          problems,
+        },
         out,
       );
     }

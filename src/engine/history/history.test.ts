@@ -29,7 +29,14 @@ function makeRun(id: string, startedAt: number, pinned = false): RunRecord {
     status: 'ok',
     result: { preview: '42', value: 42 },
     events: [
-      { type: 'node-start', seq: 0, t: 0, callPath: [], defId: 'def_main', nodeId: 'n_1' },
+      {
+        type: 'node-start',
+        seq: 0,
+        t: 0,
+        callPath: [],
+        defId: 'def_main',
+        nodeId: 'n_1',
+      },
       { type: 'node-end', seq: 1, t: 1, callPath: [], defId: 'def_main', nodeId: 'n_1' },
     ],
     truncated: false,
