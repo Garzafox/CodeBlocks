@@ -44,7 +44,7 @@
     <div class="empty">
       <p>Run your graph to record a trace.</p>
       <p class="hint">
-        Every run captures the value on each wire so you can replay it step by step.
+        Every run captures the value on each edge so you can replay it step by step.
       </p>
     </div>
   {:else}

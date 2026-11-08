@@ -103,7 +103,7 @@ export interface CodeDefinition extends DefinitionBase {
   /** The exported function is `async` (calls are awaited; asyncness
    * propagates to calling graph definitions). */
   isAsync?: boolean;
-  /** Ports declared as thunks `() => T` in the signature but wired as plain
+  /** Ports declared as thunks `() => T` in the signature but connected as plain
    * `T`. Codegen wraps the incoming expression subtree in `() => (...)` so
    * only the taken branch of a conditional evaluates. */
   lazyPorts?: PortId[];

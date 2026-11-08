@@ -5,7 +5,7 @@
  *
  *  - `update()` refreshes incremental script snapshots (versions bump only
  *    when content changes), collects syntactic + semantic diagnostics, maps
- *    errors intersecting `SpanMap.edgeSpans` onto wires, attributes the rest
+ *    errors intersecting `SpanMap.edgeSpans` onto edges, attributes the rest
  *    to definitions, and reports pretty-printed port types from
  *    `outPortPositions` (checker type at the `v_<node>` identifier) and
  *    `callPositions` (resolved call signature parameter types; zero-arg
@@ -288,7 +288,7 @@ interface AttributionContext {
   result: TypecheckResult;
 }
 
-/** The wires whose span holds the error. */
+/** The edges whose span holds the error. */
 function owningEdges(
   d: ts.Diagnostic,
   edges: { edgeId: string; start: number; end: number }[],
@@ -302,7 +302,7 @@ function owningEdges(
   );
 }
 
-/** Attach one compiler error to the wire it sits on, or else to its definition. */
+/** Attach one compiler error to the edge it sits on, or else to its definition. */
 function attributeError(
   d: ts.Diagnostic,
   message: string,

@@ -8,7 +8,7 @@
  *
  * Conventions:
  *  - `isEffect` marks the effect family (I/O); `isAsync` marks async fns.
- *  - `lazyPorts` lists thunk parameters (`() => T`) that are wired as plain
+ *  - `lazyPorts` lists thunk parameters (`() => T`) that are connected as plain
  *    values; codegen wraps the incoming subtree so only the taken branch of
  *    a conditional runs.
  *  - Keep bodies dependency-free, standalone TS.

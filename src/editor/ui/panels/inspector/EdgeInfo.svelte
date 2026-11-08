@@ -9,11 +9,11 @@
 </script>
 
 <div class="head">
-  <span class="head-kind">wire</span>
+  <span class="head-kind">edge</span>
   <span class="head-id">{edge.id}</span>
 </div>
 <div class="group">
-  <div class="wire-route mono">
+  <div class="edge-route mono">
     {nodeLabel(body, edge.from.node)}.{edge.from.port}
     <span class="arrow">→</span>
     {nodeLabel(body, edge.to.node)}.{edge.to.port}
@@ -23,12 +23,12 @@
       <div class="err-msg mono">{msg}</div>
     {/each}
   {:else}
-    <div class="ok-msg">Wire is well-typed.</div>
+    <div class="ok-msg">Edge is well-typed.</div>
   {/if}
 </div>
 
 <style>
-  .wire-route {
+  .edge-route {
     font-size: var(--fs-xs);
     color: var(--text-primary);
     overflow-wrap: break-word;

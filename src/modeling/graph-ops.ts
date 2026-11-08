@@ -49,7 +49,7 @@ export type ConnectProblem =
   'missing-node' | 'missing-port' | 'cycle' | 'self' | 'not-an-output' | 'not-an-input';
 
 /** Structural validation only — type validation is the type service's job.
- * Replacing an existing wire on the target port is allowed (the store swaps
+ * Replacing an existing edge on the target port is allowed (the store swaps
  * it). Returns null when structurally OK. */
 export function structuralConnectProblem(
   body: GraphBody,

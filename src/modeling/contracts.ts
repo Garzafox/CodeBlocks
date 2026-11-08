@@ -29,7 +29,7 @@ export interface GeneratedFile {
  * 0-based character offsets into the file's content. */
 export interface SpanMap {
   /** The argument expression generated for each edge's target port — used to
-   * map type diagnostics back onto wires. */
+   * map type diagnostics back onto edges. */
   edgeSpans: Record<EdgeId, { path: string; start: number; length: number }>;
   /** The statement (or expression) generated for each node — used for replay
    * code-pane sync and execution highlighting. Key: `${defId}:${nodeId}`. */
@@ -79,7 +79,7 @@ export interface Codegen {
 // ---------------------------------------------------------------------------
 
 export interface TypecheckResult {
-  /** Human-readable errors keyed by edge — invalid wires. */
+  /** Human-readable errors keyed by edge — invalid edges. */
   edgeErrors: Record<EdgeId, string[]>;
   /** Pretty-printed TS type per port. Key: `${defId}:${nodeId}:${portId}`.
    * For lazy ports the displayed type is the thunk's return type. */
@@ -96,7 +96,7 @@ export interface TypeService {
   update(files: GeneratedFile[], spans: SpanMap): TypecheckResult;
   /** Would adding `candidateEdgeId` (already included in `files`/`spans` by
    * the caller, via a scratch codegen pass) produce errors on that edge?
-   * Returns null when the wire is valid, else the first error message.
+   * Returns null when the edge is valid, else the first error message.
    * Must not disturb the state produced by `update`. */
   checkCandidate(
     files: GeneratedFile[],

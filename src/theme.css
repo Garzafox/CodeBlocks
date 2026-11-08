@@ -42,7 +42,7 @@
   --exec-active-glow: rgba(255, 178, 36, 0.45);
   --exec-visited: rgba(10, 124, 255, 0.55);
 
-  /* Type colors (port rings, wire tints) */
+  /* Type colors (port rings, edge tints) */
   --type-number: #0a7cff;
   --type-string: #30a46c;
   --type-boolean: #f5a623;

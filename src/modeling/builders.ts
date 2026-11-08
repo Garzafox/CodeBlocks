@@ -4,7 +4,7 @@
 
 import type { GraphEdge } from './types';
 
-/** A wire from `from` (an `out` style port) to `to`. */
+/** An edge from `from` (an `out` style port) to `to`. */
 export const edge = (
   id: string,
   from: [node: string, port: string],

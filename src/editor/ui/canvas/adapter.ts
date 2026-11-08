@@ -1,7 +1,7 @@
 /**
  * Canvas adapter — pure mapping between the CodeBlocks graph model and
  * @xyflow/svelte node/edge arrays, plus small presentation helpers shared by
- * FlowCanvas / BlockNode / WireEdge. No Svelte imports; keep it testable.
+ * FlowCanvas / BlockNode / EdgeView. No Svelte imports; keep it testable.
  */
 
 import type { Edge, Node } from '@xyflow/svelte';
@@ -43,14 +43,14 @@ export type BlockNodeData = {
   tint: string;
 };
 
-export type WireEdgeData = {
+export type FlowEdgeData = {
   defId: DefinitionId;
   /** Declared-type fallback for the source `out` port. */
   declaredTypeText?: string;
 };
 
 export type BlockFlowNode = Node<BlockNodeData, 'block'>;
-export type WireFlowEdge = Edge<WireEdgeData, 'wire'>;
+export type FlowEdge = Edge<FlowEdgeData, 'edge'>;
 
 export function nodeStateKey(defId: DefinitionId, nodeId: NodeId): string {
   return `${defId}:${nodeId}`;
@@ -202,8 +202,8 @@ export function buildFlowEdges(
   defId: DefinitionId,
   body: GraphBody,
   index: DefinitionIndex,
-  prev?: WireFlowEdge[],
-): WireFlowEdge[] {
+  prev?: FlowEdge[],
+): FlowEdge[] {
   const prevById = new Map((prev ?? []).map((e) => [e.id, e]));
   const nodeById = new Map(body.nodes.map((n) => [n.id, n]));
   return body.edges.map((e) => {
@@ -215,7 +215,7 @@ export function buildFlowEdges(
     }
     return {
       id: e.id,
-      type: 'wire' as const,
+      type: 'edge' as const,
       source: e.from.node,
       sourceHandle: e.from.port,
       target: e.to.node,

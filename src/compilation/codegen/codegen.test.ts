@@ -220,7 +220,7 @@ describe('lazy select scoping', () => {
   });
 
   it('hoists nodes shared with the root scope', () => {
-    // Re-wire: x also feeds the output-adjacent log… simpler: x feeds both
+    // Change the edges: x also feeds the output-adjacent log… simpler: x feeds both
     // add (then-branch) and select's condition? condition is boolean; use a
     // second consumer at root: make x ALSO the otherwise value.
     const shared: GraphBody = JSON.parse(JSON.stringify(body));
@@ -379,7 +379,7 @@ describe('async propagation', () => {
 });
 
 describe('problems', () => {
-  it('flags unwired required inputs and emits undefined', () => {
+  it('flags unconnected required inputs and emits undefined', () => {
     const body: GraphBody = {
       nodes: [
         {

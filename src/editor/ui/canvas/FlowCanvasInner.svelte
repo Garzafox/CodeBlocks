@@ -17,7 +17,7 @@
   import { structuralConnectProblem, type GraphDefinition } from '../../../modeling';
   import { registerCamera } from '../replay/camera';
   import BlockNode from './BlockNode.svelte';
-  import WireEdge from './WireEdge.svelte';
+  import EdgeView from './EdgeView.svelte';
   import {
     buildFlowEdges,
     buildFlowNodes,
@@ -28,16 +28,16 @@
     type BlockFlowNode,
     type BlockNodeData,
     type PalettePayload,
-    type WireFlowEdge,
+    type FlowEdge,
   } from './adapter';
 
   const nodeTypes = { block: BlockNode } as unknown as NodeTypes;
-  const edgeTypes = { wire: WireEdge } as unknown as EdgeTypes;
+  const edgeTypes = { edge: EdgeView } as unknown as EdgeTypes;
 
-  const { screenToFlowPosition, fitView } = useSvelteFlow<BlockFlowNode, WireFlowEdge>();
+  const { screenToFlowPosition, fitView } = useSvelteFlow<BlockFlowNode, FlowEdge>();
 
   let nodes = $state.raw<BlockFlowNode[]>([]);
-  let edges = $state.raw<WireFlowEdge[]>([]);
+  let edges = $state.raw<FlowEdge[]>([]);
   /** Bumped to force a rebuild when the store rejected an interaction that
    * xyflow already applied optimistically (e.g. a refused connection). */
   let rebuildTick = $state(0);
@@ -56,7 +56,7 @@
   // -------------------------------------------------------------------------
   // Store → flow arrays. Rebuild on structural (graphVersion), navigation
   // (currentDefId) and render-source (replayProject) changes. Dynamic state
-  // (typecheck, debug values) is read live by BlockNode/WireEdge, so replay
+  // (typecheck, debug values) is read live by BlockNode/EdgeView, so replay
   // event streams don't churn the arrays. Positions of in-flight drags and
   // current selection are preserved via the previous arrays.
   // -------------------------------------------------------------------------
@@ -151,7 +151,7 @@
     if (!created) rebuildTick++;
   }
 
-  function isValidConnection(edgeOrConnection: WireFlowEdge | Connection): boolean {
+  function isValidConnection(edgeOrConnection: FlowEdge | Connection): boolean {
     const def = currentGraphDef;
     if (!def || replaying) return false;
     const { from, to } = connectionEndpoints(edgeOrConnection);
@@ -168,7 +168,7 @@
     edges: deletedEdges,
   }: {
     nodes: BlockFlowNode[];
-    edges: WireFlowEdge[];
+    edges: FlowEdge[];
   }) {
     if (deletedEdges.length > 0) store.deleteEdges(deletedEdges.map((e) => e.id));
     if (deletedNodes.length > 0) store.deleteNodes(deletedNodes.map((n) => n.id));
@@ -179,7 +179,7 @@
     edges: selectedEdges,
   }: {
     nodes: BlockFlowNode[];
-    edges: WireFlowEdge[];
+    edges: FlowEdge[];
   }) {
     const next = {
       nodes: selectedNodes.map((n) => n.id),
@@ -256,7 +256,7 @@
     ondelete={handleDelete}
     onnodedragstop={handleDragStop}
     onselectionchange={handleSelectionChange}
-    defaultEdgeOptions={{ type: 'wire' }}
+    defaultEdgeOptions={{ type: 'edge' }}
     deleteKey={interactive ? ['Backspace', 'Delete'] : null}
     nodesDraggable={interactive}
     nodesConnectable={interactive}
@@ -326,7 +326,7 @@
     height: 100%;
   }
 
-  /* Wires */
+  /* Edges */
   .canvas-host :global(.svelte-flow__edge-path) {
     stroke-linecap: round;
   }

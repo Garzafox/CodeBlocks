@@ -96,7 +96,7 @@ describe('call-graph recursion', () => {
 });
 
 describe('bodies stay acyclic', () => {
-  it('still refuses a wire that would loop within one body', () => {
+  it('still refuses an edge that would loop within one body', () => {
     // Recursion lives in the call graph; node edges must remain a DAG so
     // topoSort can order emission.
     const project = fibonacciProject();

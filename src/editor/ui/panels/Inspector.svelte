@@ -47,7 +47,7 @@
       {:else if selNode.kind === 'output'}
         <div class="group">
           <p class="hint">
-            Return value of {store.currentDef?.name ?? 'this function'} — the wired expression
+            Return value of {store.currentDef?.name ?? 'this function'} — the connected expression
             becomes the function's result.
           </p>
         </div>

@@ -1,6 +1,6 @@
 /**
  * Integration layer: watches the project store, drives codegen + typecheck,
- * implements AppActions (run / export / replay / wire validation), and
+ * implements AppActions (run / export / replay / edge validation), and
  * persists state. This is the only module that imports engine code.
  */
 
@@ -251,7 +251,7 @@ class Orchestrator {
       ok = this.candidateIsTypeable(from, to);
     } catch (err) {
       console.error('[codeblocks] canConnect failed', err);
-      ok = true; // fail open — the post-hoc typecheck will flag bad wires
+      ok = true; // fail open — the post-hoc typecheck will flag bad edges
     }
     this.canConnectCache.set(key, ok);
     return ok;

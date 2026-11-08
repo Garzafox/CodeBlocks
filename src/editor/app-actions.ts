@@ -12,7 +12,7 @@ export interface AppActions {
   stopReplay(): void;
   setRunPinned(runId: string, pinned: boolean): Promise<void>;
   deleteRun(runId: string): Promise<void>;
-  /** Live-wire validation used by the canvas while dragging a connection. */
+  /** Live edge validation used by the canvas while dragging a connection. */
   canConnect(
     from: { node: NodeId; port: PortId },
     to: { node: NodeId; port: PortId },

@@ -49,7 +49,7 @@ function parseParameter(
   const lazy = lazySet.has(name);
   let typeText = p.type ? p.type.getText(source) : 'unknown';
   if (lazy) {
-    // Declared as `() => T`; the wired/displayed type is T.
+    // Declared as `() => T`; the connected/displayed type is T.
     const m = /^\(\s*\)\s*=>\s*(.+)$/.exec(typeText);
     if (m) typeText = m[1];
   }

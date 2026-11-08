@@ -59,7 +59,7 @@ function callLabel(n: GraphNode): string {
   return (n.defId && store.index.get(n.defId)?.name) || n.kind;
 }
 
-/** A short human label for a node, for wire descriptions. */
+/** A short human label for a node, for edge descriptions. */
 export function nodeLabel(body: GraphBody | null, id: NodeId): string {
   const n = body?.nodes.find((x) => x.id === id);
   return n ? NODE_LABELS[n.kind](n) : id;

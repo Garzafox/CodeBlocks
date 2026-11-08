@@ -2,7 +2,7 @@
   import { BaseEdge, EdgeLabel, getBezierPath, type EdgeProps } from '@xyflow/svelte';
   import { OUT_PORT } from '../../../modeling';
   import { store } from '../../store.svelte';
-  import { portTypeKey, typeColorOf, type WireFlowEdge } from './adapter';
+  import { portTypeKey, typeColorOf, type FlowEdge } from './adapter';
 
   let {
     id,
@@ -15,7 +15,7 @@
     targetPosition,
     data,
     selected,
-  }: EdgeProps<WireFlowEdge> = $props();
+  }: EdgeProps<FlowEdge> = $props();
 
   const bezier = $derived(
     getBezierPath({ sourceX, sourceY, sourcePosition, targetX, targetY, targetPosition }),

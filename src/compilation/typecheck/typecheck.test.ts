@@ -39,7 +39,7 @@ const LIB: Record<string, string> = {
     'export async function delay<T>(value: T, ms: number): Promise<T> {\n  await new Promise(function (resolve) { setTimeout(resolve, ms); });\n  return value;\n}\n',
   fetchJson:
     'export async function fetchJson(url: string): Promise<unknown> {\n  const res = await fetch(url);\n  if (!res.ok) throw new Error("HTTP " + res.status + " for " + url);\n  return res.json();\n}\n',
-  // User code definition used by the bad-wire fixture.
+  // User code definition used by the bad-edge fixture.
   shout: 'export function shout(s: string): string {\n  return s.toUpperCase();\n}\n',
 };
 
@@ -194,7 +194,7 @@ function seedFixture(): Fixture {
   return { files, spans };
 }
 
-/** A literal wired into `shout(s: string)` — the literal text is a
+/** A literal connected to `shout(s: string)` — the literal text is a
  * parameter so the same fixture covers the broken and fixed variants. */
 function shoutFixture(literalText: string): Fixture {
   const mainPath = 'definitions/main.ts';
@@ -290,8 +290,8 @@ function selectFixture(): Fixture {
   return { files, spans };
 }
 
-/** An unwired required param — codegen emits `undefined` for it. */
-function unwiredFixture(): Fixture {
+/** An unconnected required param — codegen emits `undefined` for it. */
+function unconnectedFixture(): Fixture {
   const mainPath = 'definitions/main.ts';
   const mainContent =
     HEADER +
@@ -414,7 +414,7 @@ describe('typecheck service', () => {
     expect(r.portTypes['def_double:n_mul:a']).toBe('number');
   });
 
-  it('number wired to string produces a real tsc error on the edge', OPTS, () => {
+  it('number connected to string produces a real tsc error on the edge', OPTS, () => {
     const svc = createTypeService();
     const { files, spans } = shoutFixture('42');
     const r = svc.update(files, spans);
@@ -424,7 +424,7 @@ describe('typecheck service', () => {
     expect(r.edgeErrors['e_bad'][0]).toContain(
       "is not assignable to parameter of type 'string'",
     );
-    // Attributed to the wire, not the definition.
+    // Attributed to the edge, not the definition.
     expect(r.defErrors).toEqual({});
     expect(r.fileDiagnostics['definitions/main.ts']).toHaveLength(1);
   });
@@ -444,7 +444,7 @@ describe('typecheck service', () => {
 
   it('errors off any edge land in defErrors for the right definition', OPTS, () => {
     const svc = createTypeService();
-    const { files, spans } = unwiredFixture();
+    const { files, spans } = unconnectedFixture();
     const r = svc.update(files, spans);
 
     // The `undefined` argument is not covered by an edge span.
@@ -486,7 +486,7 @@ describe('typecheck service', () => {
     expect(message).not.toBeNull();
     expect(message).toContain("is not assignable to parameter of type 'string'");
 
-    // A valid wire in the seed project is accepted (scratch instance reused).
+    // A valid edge in the seed project is accepted (scratch instance reused).
     expect(svc.checkCandidate(seed.files, seed.spans, 'e_3')).toBeNull();
 
     // The primary service state is undisturbed.
