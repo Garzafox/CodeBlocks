@@ -9,13 +9,19 @@
  */
 
 import ts from 'typescript';
-import type { ExecuteOptions, RunHandle, RunOutcome, Runtime } from '../../modeling';
+import {
+  adapterFail,
+  causeText,
+  ok,
+  type ExecuteOptions,
+  type Result,
+  type RunHandle,
+  type RunOutcome,
+  type Runtime,
+  type RuntimeError,
+} from '../../modeling';
 import type { RunMessage, WorkerMessage } from './worker-protocol';
 import { DEFAULT_MAX_EVENTS, DEFAULT_TIMEOUT_MS } from '../limits';
-
-function errorText(err: unknown): string {
-  return err instanceof Error ? err.message : String(err);
-}
 
 function transpileBundle(bundleTs: string): string {
   return ts.transpileModule(bundleTs, {
@@ -73,19 +79,6 @@ class RunSession {
     });
   }
 
-  private failNow(error: string): RunHandle {
-    // Resolve asynchronously so callers can attach handlers first.
-    queueMicrotask(() =>
-      this.finish({
-        status: 'error',
-        error,
-        durationMs: this.elapsed(),
-        truncated: this.truncated,
-      }),
-    );
-    return this.handle();
-  }
-
   private onMessage(msg: WorkerMessage | undefined): void {
     if (!msg || this.settled) return;
     switch (msg.type) {
@@ -116,12 +109,12 @@ class RunSession {
     }
   }
 
-  start(): RunHandle {
+  start(): Result<RunHandle, RuntimeError> {
     let js: string;
     try {
       js = transpileBundle(this.opts.bundleTs);
-    } catch (err) {
-      return this.failNow(errorText(err));
+    } catch (cause) {
+      return adapterFail('transpile-failed', causeText(cause), cause);
     }
 
     let worker: Worker;
@@ -129,8 +122,8 @@ class RunSession {
       worker = new Worker(new URL('./worker-entry.ts', import.meta.url), {
         type: 'module',
       });
-    } catch (err) {
-      return this.failNow(errorText(err));
+    } catch (cause) {
+      return adapterFail('worker-failed', causeText(cause), cause);
     }
     this.worker = worker;
 
@@ -162,13 +155,13 @@ class RunSession {
       });
     }, this.timeoutMs);
 
-    return this.handle();
+    return ok(this.handle());
   }
 }
 
 /** The `Runtime` adapter. It runs each program in a fresh Web Worker. */
 export class WorkerRuntime implements Runtime {
-  execute(opts: ExecuteOptions): RunHandle {
+  execute(opts: ExecuteOptions): Result<RunHandle, RuntimeError> {
     return new RunSession(opts).start();
   }
 }

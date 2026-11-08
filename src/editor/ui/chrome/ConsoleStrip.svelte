@@ -41,6 +41,8 @@
   });
 
   const lastLine = $derived.by(() => {
+    const notice = store.notices[store.notices.length - 1];
+    if (notice) return { kind: notice.level, text: `! ${notice.text}` };
     if (rs.error) return { kind: 'error', text: `✗ ${rs.error}` };
     if (rs.result !== undefined) return { kind: 'ok', text: `✓ ${rs.result.preview}` };
     const line = rs.logs[rs.logs.length - 1];
@@ -51,6 +53,7 @@
   // Auto-scroll to the bottom as lines stream in.
   $effect(() => {
     void rs.logs.length;
+    void store.notices.length;
     void rs.result;
     void rs.error;
     if (bodyEl) bodyEl.scrollTop = bodyEl.scrollHeight;
@@ -58,6 +61,7 @@
 
   function clear() {
     store.runState.logs = [];
+    store.notices = [];
   }
 </script>
 
@@ -108,7 +112,7 @@
       <button
         class="clear-btn"
         onclick={clear}
-        disabled={rs.logs.length === 0}
+        disabled={rs.logs.length === 0 && store.notices.length === 0}
         title="Clear logs"
       >
         Clear
@@ -118,7 +122,13 @@
 
   {#if !collapsed}
     <div class="body" bind:this={bodyEl}>
-      {#if rs.logs.length === 0 && rs.result === undefined && !rs.error}
+      {#each store.notices as notice (notice.key)}
+        <div class="line {notice.level}">
+          <span class="mark">!</span>
+          <span class="text">{notice.text}</span>
+        </div>
+      {/each}
+      {#if rs.logs.length === 0 && rs.result === undefined && !rs.error && store.notices.length === 0}
         <div class="line muted">No output yet — press Run to execute main().</div>
       {/if}
       {#each rs.logs as line, i (i)}

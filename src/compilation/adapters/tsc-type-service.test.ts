@@ -8,6 +8,7 @@
  */
 
 import { describe, expect, it } from 'vitest';
+import { must } from '../../testing/builders';
 import {
   type GeneratedFile,
   type SpanMap,
@@ -390,7 +391,7 @@ describe('typecheck service', () => {
   it('seed project typechecks clean and reports port types', OPTS, () => {
     const svc = new TscTypeService();
     const { files, spans } = seedFixture();
-    const r = svc.update(files, spans);
+    const r = must(svc.update(files, spans));
 
     expect(r.edgeErrors).toEqual({});
     expect(r.defErrors).toEqual({});
@@ -417,7 +418,7 @@ describe('typecheck service', () => {
   it('number connected to string produces a real tsc error on the edge', OPTS, () => {
     const svc = new TscTypeService();
     const { files, spans } = shoutFixture('42');
-    const r = svc.update(files, spans);
+    const r = must(svc.update(files, spans));
 
     expect(r.edgeErrors['e_bad']).toBeDefined();
     expect(r.edgeErrors['e_bad']).toHaveLength(1);
@@ -432,7 +433,7 @@ describe('typecheck service', () => {
   it('select lazy branches report the thunk return type, not () => T', OPTS, () => {
     const svc = new TscTypeService();
     const { files, spans } = selectFixture();
-    const r = svc.update(files, spans);
+    const r = must(svc.update(files, spans));
 
     expect(r.edgeErrors).toEqual({});
     expect(r.defErrors).toEqual({});
@@ -445,7 +446,7 @@ describe('typecheck service', () => {
   it('errors off any edge land in defErrors for the right definition', OPTS, () => {
     const svc = new TscTypeService();
     const { files, spans } = unconnectedFixture();
-    const r = svc.update(files, spans);
+    const r = must(svc.update(files, spans));
 
     // The `undefined` argument is not covered by an edge span.
     expect(r.edgeErrors).toEqual({});
@@ -463,7 +464,7 @@ describe('typecheck service', () => {
     () => {
       const svc = new TscTypeService();
       const { files, spans } = asyncFixture();
-      const r = svc.update(files, spans);
+      const r = must(svc.update(files, spans));
 
       expect(r.edgeErrors).toEqual({});
       expect(r.defErrors).toEqual({});
@@ -478,19 +479,19 @@ describe('typecheck service', () => {
   it('checkCandidate: invalid → message, valid → null, update state intact', OPTS, () => {
     const svc = new TscTypeService();
     const seed = seedFixture();
-    const first = svc.update(seed.files, seed.spans);
+    const first = must(svc.update(seed.files, seed.spans));
     expect(first.edgeErrors).toEqual({});
 
     const bad = shoutFixture('42');
-    const message = svc.checkCandidate(bad.files, bad.spans, 'e_bad');
+    const message = must(svc.checkCandidate(bad.files, bad.spans, 'e_bad'));
     expect(message).not.toBeNull();
     expect(message).toContain("is not assignable to parameter of type 'string'");
 
     // A valid edge in the seed project is accepted (scratch instance reused).
-    expect(svc.checkCandidate(seed.files, seed.spans, 'e_3')).toBeNull();
+    expect(must(svc.checkCandidate(seed.files, seed.spans, 'e_3'))).toBeNull();
 
     // The primary service state is undisturbed.
-    const again = svc.update(seed.files, seed.spans);
+    const again = must(svc.update(seed.files, seed.spans));
     expect(again.edgeErrors).toEqual({});
     expect(again.portTypes['def_main:n_map:out']).toBe('number[]');
   });
@@ -498,17 +499,17 @@ describe('typecheck service', () => {
   it('incremental updates: an edit fixes the error on the next update', OPTS, () => {
     const svc = new TscTypeService();
     const broken = shoutFixture('42');
-    const r1 = svc.update(broken.files, broken.spans);
+    const r1 = must(svc.update(broken.files, broken.spans));
     expect(r1.edgeErrors['e_bad']).toHaveLength(1);
 
     const fixed = shoutFixture('"hello"');
-    const r2 = svc.update(fixed.files, fixed.spans);
+    const r2 = must(svc.update(fixed.files, fixed.spans));
     expect(r2.edgeErrors).toEqual({});
     expect(r2.defErrors).toEqual({});
     expect(r2.portTypes['def_main:n_shout:out']).toBe('string');
 
     // And a third update reintroducing the error still reports it.
-    const r3 = svc.update(broken.files, broken.spans);
+    const r3 = must(svc.update(broken.files, broken.spans));
     expect(r3.edgeErrors['e_bad']).toHaveLength(1);
   });
 });
@@ -529,7 +530,7 @@ describe('recursive definitions', () => {
 
   it('fibonacci typechecks clean and infers number end to end', OPTS, () => {
     const gen = generateFor(fibonacciProject());
-    const r = new TscTypeService().update(gen.files, gen.spans);
+    const r = must(new TscTypeService().update(gen.files, gen.spans));
 
     expect(allDiagnostics(r.fileDiagnostics)).toEqual([]);
     expect(r.defErrors).toEqual({});
@@ -676,7 +677,7 @@ describe('recursive definitions', () => {
 
   it('reports TS7023 when a self-returning recursion has no return type', OPTS, () => {
     const gen = generateFor(countdownProject());
-    const r = new TscTypeService().update(gen.files, gen.spans);
+    const r = must(new TscTypeService().update(gen.files, gen.spans));
     expect(r.defErrors['def_cd']?.join(' ')).toContain('implicitly has return type');
   });
 
@@ -685,7 +686,7 @@ describe('recursive definitions', () => {
     expect(
       gen.files.find((f) => f.path === 'definitions/countdown.ts')?.content,
     ).toContain('export function countdown(n: number): number {');
-    const r = new TscTypeService().update(gen.files, gen.spans);
+    const r = must(new TscTypeService().update(gen.files, gen.spans));
     expect(allDiagnostics(r.fileDiagnostics)).toEqual([]);
     expect(r.defErrors).toEqual({});
     expect(r.portTypes['def_cd:n_rec:out']).toBe('number');

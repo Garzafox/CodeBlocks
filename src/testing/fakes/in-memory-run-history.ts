@@ -1,54 +1,66 @@
 /**
  * `InMemoryRunHistory` — a fake `RunHistory` that keeps the runs in memory.
  * It follows the same contract as `IndexedDbRunHistory` (see the contract test).
+ * A test can set `failWith` to make each call return that error.
  */
 
-import type { RunHistory, RunRecord, RunSummary } from '../../modeling';
+import {
+  err,
+  ok,
+  type Result,
+  type RunHistory,
+  type RunRecord,
+  type RunSummary,
+  summarizeRun,
+  type StorageError,
+} from '../../modeling';
 import { MAX_RUNS } from '../../execution';
-
-function toSummary(run: RunRecord): RunSummary {
-  return {
-    id: run.id,
-    startedAt: run.startedAt,
-    durationMs: run.durationMs,
-    status: run.status,
-    resultPreview: run.result?.preview,
-    error: run.error,
-    pinned: run.pinned,
-    eventCount: run.events.length,
-  };
-}
 
 export class InMemoryRunHistory implements RunHistory {
   private readonly runs = new Map<string, RunRecord>();
+  /** When set, each call returns this error and changes nothing. */
+  failWith: StorageError | null = null;
 
-  async save(run: RunRecord): Promise<void> {
-    this.runs.set(run.id, structuredClone(run));
-    const unpinned = [...this.runs.values()]
-      .filter((r) => !r.pinned)
-      .sort((a, b) => a.startedAt - b.startedAt);
-    for (const old of unpinned.slice(0, Math.max(0, unpinned.length - MAX_RUNS))) {
-      this.runs.delete(old.id);
-    }
+  /** Runs through `fail`, so a test sees one place for the error. */
+  private guard<T>(operation: () => T): Promise<Result<T, StorageError>> {
+    return Promise.resolve(this.failWith ? err(this.failWith) : ok(operation()));
   }
 
-  async list(): Promise<RunSummary[]> {
-    return [...this.runs.values()]
-      .sort((a, b) => b.startedAt - a.startedAt)
-      .map(toSummary);
+  save(run: RunRecord): Promise<Result<void, StorageError>> {
+    return this.guard(() => {
+      this.runs.set(run.id, structuredClone(run));
+      const unpinned = [...this.runs.values()]
+        .filter((r) => !r.pinned)
+        .sort((a, b) => a.startedAt - b.startedAt);
+      for (const old of unpinned.slice(0, Math.max(0, unpinned.length - MAX_RUNS))) {
+        this.runs.delete(old.id);
+      }
+    });
   }
 
-  async get(id: string): Promise<RunRecord | undefined> {
-    const run = this.runs.get(id);
-    return run ? structuredClone(run) : undefined;
+  list(): Promise<Result<RunSummary[], StorageError>> {
+    return this.guard(() =>
+      [...this.runs.values()].sort((a, b) => b.startedAt - a.startedAt).map(summarizeRun),
+    );
   }
 
-  async setPinned(id: string, pinned: boolean): Promise<void> {
-    const run = this.runs.get(id);
-    if (run) run.pinned = pinned;
+  get(id: string): Promise<Result<RunRecord | undefined, StorageError>> {
+    return this.guard(() => {
+      const run = this.runs.get(id);
+      return run ? structuredClone(run) : undefined;
+    });
   }
 
-  async remove(id: string): Promise<void> {
-    this.runs.delete(id);
+  setPinned(id: string, pinned: boolean): Promise<Result<void, StorageError>> {
+    return this.guard(() => {
+      const run = this.runs.get(id);
+      if (run) run.pinned = pinned;
+    });
+  }
+
+  remove(id: string): Promise<Result<void, StorageError>> {
+    return this.guard(() => {
+      this.runs.delete(id);
+    });
   }
 }

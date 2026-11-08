@@ -133,7 +133,12 @@ class FunctionEmitter {
   }
 
   private planScopes(): Map<ScopeKey, GraphNode[]> {
-    const emittable = topoSort(this.def.body).filter(
+    const sorted = topoSort(this.def.body);
+    if (!sorted.ok) {
+      // A valid project has no cycle. Report the problem and emit no node.
+      this.opts.problems.push({ defId: this.defId, message: sorted.error.message });
+    }
+    const emittable = (sorted.ok ? sorted.value : []).filter(
       (n) => n.kind === 'call' || n.kind === 'literal' || n.kind === 'fnref',
     );
     return planScopes({

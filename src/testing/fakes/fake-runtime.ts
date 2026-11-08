@@ -4,12 +4,16 @@
  * open and ends it with `release`.
  */
 
-import type {
-  ExecuteOptions,
-  RunHandle,
-  RunOutcome,
-  Runtime,
-  TraceEvent,
+import {
+  err,
+  ok,
+  type ExecuteOptions,
+  type Result,
+  type RunHandle,
+  type RunOutcome,
+  type Runtime,
+  type RuntimeError,
+  type TraceEvent,
 } from '../../modeling';
 
 export const OK_OUTCOME: RunOutcome = {
@@ -28,11 +32,14 @@ export class FakeRuntime implements Runtime {
   outcome: RunOutcome = OK_OUTCOME;
   /** When true, a run stays open until `release` or `cancel`. */
   hold = false;
+  /** When set, `execute` returns this error and no run starts. */
+  startError: RuntimeError | null = null;
 
   private pending: ((outcome: RunOutcome) => void) | null = null;
 
-  execute(opts: ExecuteOptions): RunHandle {
+  execute(opts: ExecuteOptions): Result<RunHandle, RuntimeError> {
     this.calls.push(opts);
+    if (this.startError) return err(this.startError);
     let settle!: (outcome: RunOutcome) => void;
     const done = new Promise<RunOutcome>((resolve) => {
       settle = resolve;
@@ -47,10 +54,10 @@ export class FakeRuntime implements Runtime {
         settle(outcome);
       });
     }
-    return {
+    return ok({
       done,
       cancel: () => settle({ status: 'cancelled', durationMs: 0, truncated: false }),
-    };
+    });
   }
 
   /** Ends a held run. */

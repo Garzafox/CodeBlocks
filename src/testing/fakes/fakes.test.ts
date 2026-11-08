@@ -5,6 +5,7 @@ import {
   projectExporterContract,
   projectStorageContract,
 } from '../contracts/storage.contract';
+import { must } from '../builders';
 import { FakeRuntime, OK_OUTCOME } from './fake-runtime';
 import { FakeTypeService } from './fake-type-service';
 import { InMemoryFileDownloader } from './in-memory-file-downloader';
@@ -39,8 +40,14 @@ describe('FakeTypeService', () => {
   it('returns the configured result and records the calls', () => {
     const service = new FakeTypeService();
     service.candidateError = 'bad edge';
-    expect(service.update([{ path: 'main.ts', content: '' }])).toBe(service.result);
-    expect(service.checkCandidate([], emptySpans(), 'e_1')).toBe('bad edge');
+    expect(service.update([{ path: 'main.ts', content: '' }])).toEqual({
+      ok: true,
+      value: service.result,
+    });
+    expect(service.checkCandidate([], emptySpans(), 'e_1')).toEqual({
+      ok: true,
+      value: 'bad edge',
+    });
     expect(service.updates).toHaveLength(1);
     expect(service.candidateChecks).toEqual(['e_1']);
   });
@@ -57,7 +64,7 @@ describe('FakeRuntime', () => {
     const runtime = new FakeRuntime();
     const seen: unknown[] = [];
     runtime.events = [{ type: 'log', seq: 0, t: 0, level: 'log', parts: [] }];
-    const handle = runtime.execute(options(seen) as never);
+    const handle = must(runtime.execute(options(seen) as never));
     expect(await handle.done).toEqual(OK_OUTCOME);
     expect(seen).toHaveLength(1);
     expect(runtime.calls).toHaveLength(1);
@@ -66,7 +73,7 @@ describe('FakeRuntime', () => {
   it('keeps a held run open until release', async () => {
     const runtime = new FakeRuntime();
     runtime.hold = true;
-    const handle = runtime.execute(options([]) as never);
+    const handle = must(runtime.execute(options([]) as never));
     runtime.release({ ...OK_OUTCOME, status: 'timeout' });
     expect((await handle.done).status).toBe('timeout');
   });
@@ -74,7 +81,7 @@ describe('FakeRuntime', () => {
   it('ends with the status cancelled after cancel', async () => {
     const runtime = new FakeRuntime();
     runtime.hold = true;
-    const handle = runtime.execute(options([]) as never);
+    const handle = must(runtime.execute(options([]) as never));
     handle.cancel();
     expect((await handle.done).status).toBe('cancelled');
   });

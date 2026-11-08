@@ -10,6 +10,7 @@ export * from './ports';
 export * from './graph-ops';
 export * from './result';
 export * from './errors';
+export * from './run-summary';
 export * from './naming';
 export * from './invariants';
 export * from './graph-commands';

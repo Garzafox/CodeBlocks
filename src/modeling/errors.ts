@@ -94,6 +94,10 @@ export function causeText(cause: unknown): string {
   return cause instanceof Error ? cause.message : String(cause);
 }
 
+/** Errors of the runtime adapter, before a run starts. */
+export type RuntimeError = AdapterError<'transpile-failed' | 'worker-failed'>;
+/** Errors of the type service adapter. */
+export type TypeServiceError = AdapterError<'libs-unavailable' | 'failed'>;
 /** Errors of the storage adapters (IndexedDB and localStorage). */
 export type StorageError = AdapterError<
   'unavailable' | 'quota-exceeded' | 'invalid-record' | 'failed'

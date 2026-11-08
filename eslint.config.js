@@ -89,11 +89,10 @@ const throwSelector = {
 
 // What each context bans in `no-restricted-syntax`. The last matching block
 // wins in a flat config, so each block lists all the selectors of its files.
-const banThrow = false;
 const syntaxFor = (ctx, { withThrow }) => [
   ...(ctx === 'editor' ? [] : runeSelectors),
   ...(ctx === 'modeling' ? [] : bodyWriteSelectors),
-  ...(withThrow && banThrow ? [throwSelector] : []),
+  ...(withThrow ? [throwSelector] : []),
 ];
 
 const contextNames = ['modeling', 'compilation', 'execution', 'library', 'editor'];

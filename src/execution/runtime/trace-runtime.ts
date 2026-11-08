@@ -193,6 +193,10 @@ export class TraceRuntime implements TraceApi {
     // is almost always a missing base case) and stops the frame stack from
     // growing without bound.
     if (this.stack.length >= this.maxDepth) {
+      // The one allowed throw of Execution (ADR 0006). `enterDef` is called by
+      // the generated code of the user. Only an exception can stop that code.
+      // The worker catches it and reports it as the run error.
+      // eslint-disable-next-line no-restricted-syntax -- see the comment above
       throw new RangeError(
         `Maximum call depth of ${this.maxDepth} exceeded — ${RECURSION_HELP}.`,
       );

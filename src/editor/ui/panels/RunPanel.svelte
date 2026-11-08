@@ -60,6 +60,14 @@
               <span>{formatDuration(run.durationMs)}</span>
               <span class="sep">·</span>
               <span>{run.eventCount} events</span>
+              {#if run.unsaved}
+                <span class="sep">·</span>
+                <span
+                  title="The history could not save this run. It stays until you close the tab."
+                >
+                  not saved
+                </span>
+              {/if}
             </div>
             <div
               class="preview"

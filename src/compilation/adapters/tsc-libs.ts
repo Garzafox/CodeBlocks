@@ -13,18 +13,20 @@
  */
 
 import ts from 'typescript';
+import { adapterFail, ok, type Result, type TypeServiceError } from '../../modeling';
 
 let cache: Record<string, string> | null = null;
 
 /** Lib file contents keyed by basename, e.g. `lib.es2022.d.ts`. */
-export function loadLibFiles(): Record<string, string> {
+export function loadLibFiles(): Result<Record<string, string>, TypeServiceError> {
   if (!cache) cache = loadLibFilesFromVite() ?? loadLibFilesFromDisk();
   if (!cache || Object.keys(cache).length === 0) {
-    throw new Error(
-      'typecheck: unable to load TypeScript lib.*.d.ts files (no Vite glob, no ts.sys)',
+    return adapterFail(
+      'libs-unavailable',
+      'Unable to load the TypeScript lib.*.d.ts files (no Vite glob, no ts.sys).',
     );
   }
-  return cache;
+  return ok(cache);
 }
 
 function loadLibFilesFromVite(): Record<string, string> | null {

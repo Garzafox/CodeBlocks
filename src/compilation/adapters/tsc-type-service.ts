@@ -16,11 +16,16 @@
  */
 
 import ts from 'typescript';
-import type {
-  GeneratedFile,
-  SpanMap,
-  TypecheckResult,
-  TypeService,
+import {
+  adapterFail,
+  causeText,
+  ok,
+  type GeneratedFile,
+  type Result,
+  type SpanMap,
+  type TypecheckResult,
+  type TypeService,
+  type TypeServiceError,
 } from '../../modeling';
 import { loadLibFiles } from './tsc-libs';
 
@@ -70,12 +75,13 @@ function emptyResult(): TypecheckResult {
 /** One language service over an in-memory file map. */
 class Checker {
   private readonly docs = new Map<string, Doc>();
-  private readonly libs = loadLibFiles();
+  private readonly libs: Record<string, string>;
   private readonly staticSnapshots = new Map<string, ts.IScriptSnapshot>();
   private readonly service: ts.LanguageService;
   private lastResult: TypecheckResult = emptyResult();
 
-  constructor() {
+  constructor(libs: Record<string, string>) {
+    this.libs = libs;
     const host: ts.LanguageServiceHost = {
       getCompilationSettings: () => COMPILER_OPTIONS,
       getScriptFileNames: () => [...this.docs.keys(), ENV_PATH],
@@ -94,11 +100,11 @@ class Checker {
     this.service = ts.createLanguageService(host, ts.createDocumentRegistry(true, '/'));
   }
 
-  run(files: GeneratedFile[], spans: SpanMap): TypecheckResult {
+  run(files: GeneratedFile[], spans: SpanMap): Result<TypecheckResult, TypeServiceError> {
     try {
       this.sync(files);
       const program = this.service.getProgram();
-      if (!program) return this.lastResult;
+      if (!program) return ok(this.lastResult);
       const checker = program.getTypeChecker();
       const result = emptyResult();
 
@@ -107,9 +113,9 @@ class Checker {
       collectCallPortTypes(program, checker, spans, result);
 
       this.lastResult = result;
-      return result;
-    } catch {
-      return this.lastResult;
+      return ok(result);
+    } catch (cause) {
+      return adapterFail('failed', causeText(cause), cause);
     }
   }
 
@@ -267,23 +273,35 @@ function displayPortType(checker: ts.TypeChecker, type: ts.Type): string {
 
 // --- Adapter ---------------------------------------------------------------
 
+/** Makes a checker, or reports that the lib files are missing. */
+function createChecker(): Result<Checker, TypeServiceError> {
+  const libs = loadLibFiles();
+  return libs.ok ? ok(new Checker(libs.value)) : libs;
+}
+
 /** The `TypeService` adapter. It uses the real TypeScript language service. */
 export class TscTypeService implements TypeService {
-  private readonly primary = new Checker();
-  private scratch: Checker | null = null;
+  private primary: Result<Checker, TypeServiceError> | null = null;
+  private scratch: Result<Checker, TypeServiceError> | null = null;
 
-  update(files: GeneratedFile[], spans: SpanMap): TypecheckResult {
-    return this.primary.run(files, spans);
+  update(
+    files: GeneratedFile[],
+    spans: SpanMap,
+  ): Result<TypecheckResult, TypeServiceError> {
+    this.primary ??= createChecker();
+    return this.primary.ok ? this.primary.value.run(files, spans) : this.primary;
   }
 
   checkCandidate(
     files: GeneratedFile[],
     spans: SpanMap,
     candidateEdgeId: string,
-  ): string | null {
-    this.scratch ??= new Checker();
-    const result = this.scratch.run(files, spans);
-    return result.edgeErrors[candidateEdgeId]?.[0] ?? null;
+  ): Result<string | null, TypeServiceError> {
+    this.scratch ??= createChecker();
+    if (!this.scratch.ok) return this.scratch;
+    const result = this.scratch.value.run(files, spans);
+    if (!result.ok) return result;
+    return ok(result.value.edgeErrors[candidateEdgeId]?.[0] ?? null);
   }
 }
 

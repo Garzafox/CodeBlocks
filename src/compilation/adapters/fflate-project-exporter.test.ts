@@ -86,3 +86,14 @@ describe('FflateProjectExporter', () => {
     expect(strFromU8(entries['project.codeblocks.json']!)).toBe('not json');
   });
 });
+
+describe('FflateProjectExporter errors', () => {
+  it('returns zip-failed when the file list is broken', () => {
+    const result = new FflateProjectExporter().exportZip(
+      null as unknown as GeneratedFile[],
+      projectJson,
+    );
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.kind).toBe('zip-failed');
+  });
+});

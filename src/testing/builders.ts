@@ -2,7 +2,13 @@
  * Small builders for test data. Fakes and tests share them.
  */
 
-import type { Project, RunRecord } from '../modeling';
+import type { Project, Result, RunRecord } from '../modeling';
+
+/** Unwraps a result in a test. A failed result fails the test. */
+export function must<T, E>(result: Result<T, E>): T {
+  if (!result.ok) throw new Error(`Unexpected error: ${JSON.stringify(result.error)}`);
+  return result.value;
+}
 
 export function stubProject(): Project {
   return {
