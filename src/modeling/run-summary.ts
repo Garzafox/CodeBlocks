@@ -4,7 +4,13 @@
 
 import type { RunRecord, RunSummary } from './contracts';
 
-export function summarizeRun(run: RunRecord): RunSummary {
+/** The fields of a run record that a summary reads. */
+export type RunSummarySource = Pick<
+  RunRecord,
+  'id' | 'startedAt' | 'durationMs' | 'status' | 'error' | 'pinned'
+> & { result?: { preview: string }; events: readonly unknown[] };
+
+export function summarizeRun(run: RunSummarySource): RunSummary {
   return {
     id: run.id,
     startedAt: run.startedAt,

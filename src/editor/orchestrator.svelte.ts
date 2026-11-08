@@ -27,7 +27,6 @@ import {
 } from '../modeling';
 
 const REFRESH_DEBOUNCE_MS = 150;
-const PALETTE_COLLAPSED_KEY = 'codeblocks.palette.collapsed.v1';
 
 type Endpoint = { node: NodeId; port: PortId };
 
@@ -348,14 +347,12 @@ export class Orchestrator {
   }
 
   loadPaletteCollapsed(): Record<string, boolean> {
-    const stored = this.ports.preferences.get(PALETTE_COLLAPSED_KEY);
-    const value = stored.ok ? stored.value : undefined;
-    if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
-    return value as Record<string, boolean>;
+    const stored = this.ports.preferences.loadCollapsedSections();
+    return stored.ok ? stored.value : {};
   }
 
   savePaletteCollapsed(collapsed: Record<string, boolean>): void {
-    this.ports.preferences.set(PALETTE_COLLAPSED_KEY, collapsed);
+    this.ports.preferences.saveCollapsedSections(collapsed);
   }
 
   actions(): AppActions {

@@ -57,3 +57,38 @@ function failingOpen(error: unknown): typeof globalThis.indexedDB {
     },
   } as unknown as typeof globalThis.indexedDB;
 }
+
+describe('IndexedDbRunHistory with damaged records', () => {
+  /** Writes a record straight into the database, as a damaged browser store would. */
+  async function putRaw(record: unknown): Promise<void> {
+    const db = await new Promise<IDBDatabase>((resolve, reject) => {
+      const open = indexedDB.open('codeblocks', 1);
+      open.onsuccess = () => resolve(open.result);
+      open.onerror = () => reject(open.error);
+    });
+    const tx = db.transaction('runs', 'readwrite');
+    tx.objectStore('runs').put(record);
+    await new Promise<void>((resolve) => {
+      tx.oncomplete = () => resolve();
+    });
+  }
+
+  it('returns invalid-record from get and skips the record in the list', async () => {
+    const history = freshHistory();
+    expect((await history.save(makeRun('r_good', 100))).ok).toBe(true);
+    await putRaw({ id: 'r_bad', startedAt: 200, status: 'ok' });
+    await putRaw({ ...makeRun('r_events', 300), events: [{ type: 'unknown' }] });
+
+    const got = await history.get('r_bad');
+    expect(got.ok).toBe(false);
+    if (!got.ok) expect(got.error.kind).toBe('invalid-record');
+
+    // The list reads only the summary fields, so it skips the first record only.
+    const listed = await history.list();
+    expect(listed.ok && listed.value.map((s) => s.id)).toEqual(['r_events', 'r_good']);
+
+    const events = await history.get('r_events');
+    expect(events.ok).toBe(false);
+    if (!events.ok) expect(events.error.message).toContain('damaged');
+  });
+});

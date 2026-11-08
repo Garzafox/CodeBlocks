@@ -27,22 +27,24 @@ export function preferenceStoreContract(
   create: () => PreferenceStore,
 ): void {
   describe(`${name} follows the PreferenceStore contract`, () => {
-    it('returns undefined for a key without a value', () => {
-      expect(create().get('missing')).toEqual({ ok: true, value: undefined });
+    it('returns no collapsed section when nothing is saved', () => {
+      expect(create().loadCollapsedSections()).toEqual({ ok: true, value: {} });
     });
 
-    it('returns the value that it saved', () => {
+    it('returns the sections that it saved', () => {
       const store = create();
-      expect(store.set('k', { a: true }).ok).toBe(true);
-      expect(store.get('k')).toEqual({ ok: true, value: { a: true } });
+      expect(store.saveCollapsedSections({ Math: true, Logic: false }).ok).toBe(true);
+      expect(store.loadCollapsedSections()).toEqual({
+        ok: true,
+        value: { Math: true, Logic: false },
+      });
     });
 
-    it('keeps the keys apart', () => {
+    it('replaces the sections at each save', () => {
       const store = create();
-      store.set('a', 1);
-      store.set('b', 2);
-      expect(store.get('a')).toEqual({ ok: true, value: 1 });
-      expect(store.get('b')).toEqual({ ok: true, value: 2 });
+      store.saveCollapsedSections({ Math: true });
+      store.saveCollapsedSections({ Logic: true });
+      expect(store.loadCollapsedSections()).toEqual({ ok: true, value: { Logic: true } });
     });
   });
 }

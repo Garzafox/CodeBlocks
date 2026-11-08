@@ -76,6 +76,7 @@ Test files may import adapters to test them.
 | `typescript`, `fflate` | `adapters/` folders | ESLint `no-restricted-imports`, dependency-cruiser `infrastructure-only-in-adapters` |
 | `indexedDB`, `localStorage`, `new Worker` | `adapters/` folders | ESLint `no-restricted-globals` and `no-restricted-syntax` |
 | `@xyflow/svelte`, `shiki`, `svelte` | `src/editor` | ESLint `no-restricted-imports`, dependency-cruiser `ui-libraries-only-in-editor` |
+| `valibot` | `adapters/` folders and `src/schemas` | ESLint `no-restricted-imports`, dependency-cruiser `schema-library-only-in-adapters` (ADR 0006) |
 
 Test files may import `typescript` and `fflate` to check results. They are not shipped.
 

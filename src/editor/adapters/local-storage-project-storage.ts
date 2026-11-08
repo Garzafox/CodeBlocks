@@ -5,13 +5,13 @@
 import {
   adapterFail,
   causeText,
-  deserializeProject,
   ok,
   serializeProject,
   type Project,
   type Result,
   type StorageError,
 } from '../../modeling';
+import { parseProjectJson } from '../../schemas';
 import type { ProjectStorage } from '../ports';
 
 export const PROJECT_STORAGE_KEY = 'codeblocks.project.v1';
@@ -25,7 +25,7 @@ export class LocalStorageProjectStorage implements ProjectStorage {
       return adapterFail('unavailable', causeText(cause), cause);
     }
     if (!raw) return ok(null);
-    const project = deserializeProject(raw);
+    const project = parseProjectJson(raw);
     if (!project.ok) return adapterFail('invalid-record', project.error.message);
     return ok(project.value);
   }

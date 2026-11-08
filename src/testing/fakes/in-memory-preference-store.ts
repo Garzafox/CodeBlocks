@@ -1,21 +1,20 @@
 /**
- * `InMemoryPreferenceStore` — a fake `PreferenceStore`. Values go through
- * JSON, like the real adapter, so a test cannot share an object by accident.
+ * `InMemoryPreferenceStore` — a fake `PreferenceStore`. The sections go
+ * through a copy, like the real adapter, so a test cannot share an object by accident.
  */
 
 import { ok, type Result, type StorageError } from '../../modeling';
 import type { PreferenceStore } from '../../editor';
 
 export class InMemoryPreferenceStore implements PreferenceStore {
-  private readonly values = new Map<string, string>();
+  private sections: Record<string, boolean> = {};
 
-  get(key: string): Result<unknown, StorageError> {
-    const raw = this.values.get(key);
-    return ok(raw === undefined ? undefined : (JSON.parse(raw) as unknown));
+  loadCollapsedSections(): Result<Record<string, boolean>, StorageError> {
+    return ok({ ...this.sections });
   }
 
-  set(key: string, value: unknown): Result<void, StorageError> {
-    this.values.set(key, JSON.stringify(value));
+  saveCollapsedSections(sections: Record<string, boolean>): Result<void, StorageError> {
+    this.sections = { ...sections };
     return ok(undefined);
   }
 }

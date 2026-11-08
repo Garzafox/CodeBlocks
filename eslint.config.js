@@ -64,6 +64,11 @@ const infraImportMessage =
 const uiImportMessage = 'Only the Editor may import this package (ADR 0005).';
 const infraGroup = { packages: infrastructurePackages, message: infraImportMessage };
 const uiGroup = { packages: uiPackages, message: uiImportMessage };
+// The schema library. Only adapters/ folders and src/schemas may import it (ADR 0006).
+const schemaGroup = {
+  packages: ['valibot'],
+  message: 'Only adapters/ folders and src/schemas may import this package (ADR 0006).',
+};
 
 const restrictImports = (...groups) => ({
   paths: groups.flatMap(({ packages, message }) =>
@@ -100,8 +105,8 @@ const infrastructureBlocks = contextNames.flatMap((ctx) => {
   const files = [`src/${ctx}/**/*.{ts,svelte}`];
   const isEditor = ctx === 'editor';
   const nonAdapterImports = isEditor
-    ? restrictImports(infraGroup)
-    : restrictImports(infraGroup, uiGroup);
+    ? restrictImports(infraGroup, schemaGroup)
+    : restrictImports(infraGroup, uiGroup, schemaGroup);
   return [
     {
       files,
@@ -190,8 +195,9 @@ export default tseslint.config(
   },
   ...infrastructureBlocks,
   {
-    // The root files and the test helpers. They are not part of a context.
-    files: ['src/*.ts'],
+    // The boundary schemas. They use the schema library, and nothing else outside Modeling.
+    files: ['src/schemas/**'],
+    ignores: ['src/schemas/**/*.test.ts'],
     rules: {
       'no-restricted-imports': ['error', restrictImports(infraGroup, uiGroup)],
       'no-restricted-globals': ['error', ...infraGlobals],
@@ -204,9 +210,29 @@ export default tseslint.config(
     },
   },
   {
+    // The root files and the test helpers. They are not part of a context.
+    files: ['src/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        restrictImports(infraGroup, uiGroup, schemaGroup),
+      ],
+      'no-restricted-globals': ['error', ...infraGlobals],
+      'no-restricted-syntax': [
+        'error',
+        ...runeSelectors,
+        ...bodyWriteSelectors,
+        throwSelector,
+      ],
+    },
+  },
+  {
     files: ['src/testing/**'],
     rules: {
-      'no-restricted-imports': ['error', restrictImports(infraGroup, uiGroup)],
+      'no-restricted-imports': [
+        'error',
+        restrictImports(infraGroup, uiGroup, schemaGroup),
+      ],
       'no-restricted-syntax': ['error', ...runeSelectors, ...bodyWriteSelectors],
     },
   },

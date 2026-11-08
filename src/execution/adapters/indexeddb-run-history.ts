@@ -14,10 +14,10 @@ import {
   type RunHistory,
   type RunRecord,
   type RunSummary,
-  summarizeRun,
   type StorageError,
   causeText,
 } from '../../modeling';
+import { parseRunRecord, parseRunSummary } from '../../schemas';
 import { MAX_RUNS } from '../limits';
 
 const DB_NAME = 'codeblocks';
@@ -142,23 +142,34 @@ export class IndexedDbRunHistory implements RunHistory {
     });
   }
 
+  /** A damaged record does not appear in the list. The other runs still do. */
   list(): Promise<Result<RunSummary[], StorageError>> {
     return guard(async () => {
       const tx = (await this.db()).transaction(STORE, 'readonly');
-      const runs = (await request(
+      const stored: unknown[] = await request(
         tx.objectStore(STORE).index(STARTED_AT_INDEX).getAll(),
-      )) as RunRecord[];
+      );
       // The index yields ascending startedAt; newest first for the UI.
-      runs.reverse();
-      return runs.map(summarizeRun);
+      stored.reverse();
+      return stored.flatMap((entry) => {
+        const summary = parseRunSummary(entry);
+        return summary.ok ? [summary.value] : [];
+      });
     });
   }
 
-  get(id: string): Promise<Result<RunRecord | undefined, StorageError>> {
-    return guard(async () => {
+  /** The data in IndexedDB is not trusted: a schema checks the record. */
+  async get(id: string): Promise<Result<RunRecord | undefined, StorageError>> {
+    const stored = await guard(async () => {
       const tx = (await this.db()).transaction(STORE, 'readonly');
-      return (await request(tx.objectStore(STORE).get(id))) as RunRecord | undefined;
+      return (await request(tx.objectStore(STORE).get(id))) as unknown;
     });
+    if (!stored.ok || stored.value === undefined)
+      return stored as Result<undefined, StorageError>;
+    const run = parseRunRecord(stored.value);
+    return run.ok
+      ? ok(run.value)
+      : adapterFail('invalid-record', `The stored run is damaged: ${run.error.message}`);
   }
 
   setPinned(id: string, pinned: boolean): Promise<Result<void, StorageError>> {

@@ -66,6 +66,36 @@ module.exports = {
       to: { path: '^src/[^/]+/adapters/' },
     },
     {
+      name: 'schema-library-only-in-adapters',
+      severity: 'error',
+      comment:
+        'Only an adapters/ folder and src/schemas import valibot. Domain code and the UI trust their types (ADR 0006).',
+      from: { path: '^src/', pathNot: ['/adapters/', '^src/schemas/', '\\.test\\.ts$'] },
+      to: { path: '^node_modules/valibot/' },
+    },
+    {
+      name: 'schemas-only-from-adapters',
+      severity: 'error',
+      comment:
+        'Only an adapters/ folder imports src/schemas. Test files may import it to check results.',
+      from: { path: '^src/', pathNot: ['/adapters/', '^src/schemas/', '\\.test\\.ts$'] },
+      to: { path: '^src/schemas/' },
+    },
+    {
+      name: 'schemas-depend-on-modeling-only',
+      severity: 'error',
+      comment: 'src/schemas may import only Modeling.',
+      from: { path: '^src/schemas/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^src/(compilation|execution|library|editor)/' },
+    },
+    {
+      name: 'public-index-only-schemas',
+      severity: 'error',
+      comment: 'Other code imports src/schemas only through src/schemas/index.ts.',
+      from: { path: '^src/', pathNot: '^src/schemas/' },
+      to: { path: '^src/schemas/', pathNot: '^src/schemas/index\\.ts$' },
+    },
+    {
       name: 'adapters-do-not-use-other-adapters',
       severity: 'error',
       comment: 'An adapter does not import the adapters of another context.',

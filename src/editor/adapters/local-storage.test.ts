@@ -3,7 +3,10 @@ import {
   preferenceStoreContract,
   projectStorageContract,
 } from '../../testing/contracts/storage.contract';
-import { LocalStoragePreferenceStore } from './local-storage-preference-store';
+import {
+  COLLAPSED_SECTIONS_KEY,
+  LocalStoragePreferenceStore,
+} from './local-storage-preference-store';
 import {
   LocalStorageProjectStorage,
   PROJECT_STORAGE_KEY,
@@ -72,17 +75,27 @@ describe('LocalStorageProjectStorage', () => {
 
 describe('LocalStoragePreferenceStore', () => {
   it('returns invalid-record for a value that is not JSON', () => {
-    storage.data.set('k', '{oops');
-    const result = new LocalStoragePreferenceStore().get('k');
+    storage.data.set(COLLAPSED_SECTIONS_KEY, '{oops');
+    const result = new LocalStoragePreferenceStore().loadCollapsedSections();
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.kind).toBe('invalid-record');
   });
+
+  it.each(['[1,2]', '{"Math":"yes"}', '"text"', 'null', '7'])(
+    'returns invalid-record for the value %s',
+    (text) => {
+      storage.data.set(COLLAPSED_SECTIONS_KEY, text);
+      const result = new LocalStoragePreferenceStore().loadCollapsedSections();
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error.kind).toBe('invalid-record');
+    },
+  );
 
   it('returns unavailable when the storage throws on write', () => {
     storage.setItem = () => {
       throw new Error('blocked');
     };
-    const result = new LocalStoragePreferenceStore().set('k', 1);
+    const result = new LocalStoragePreferenceStore().saveCollapsedSections({});
     expect(result.ok).toBe(false);
     if (!result.ok) expect(result.error.kind).toBe('unavailable');
   });

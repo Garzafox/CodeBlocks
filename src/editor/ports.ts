@@ -28,11 +28,11 @@ export interface FileDownloader {
   download(blob: Blob, filename: string): Result<void, DownloadError>;
 }
 
-/** Small user settings, for example which palette sections are collapsed. */
+/** Small user settings. */
 export interface PreferenceStore {
-  /** `ok(undefined)` means that the key has no value. */
-  get(key: string): Result<unknown, StorageError>;
-  set(key: string, value: unknown): Result<void, StorageError>;
+  /** The palette sections that the user collapsed. The record is empty when nothing is saved. */
+  loadCollapsedSections(): Result<Record<string, boolean>, StorageError>;
+  saveCollapsedSections(sections: Record<string, boolean>): Result<void, StorageError>;
 }
 
 export interface AppPorts {

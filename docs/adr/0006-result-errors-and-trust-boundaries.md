@@ -1,4 +1,4 @@
-# 6. Result errors and the ban on `throw`
+# 6. Result errors, the ban on `throw` and validation at trust boundaries
 
 Status: accepted
 
@@ -66,9 +66,55 @@ The generated code does not change: each node is still its own `const`, and the 
 Library definitions are strings of user-visible code (for example `fetchJson` has a `throw` in its source text).
 They are data, not source code of the app. The rule does not see them.
 
+### Validation at trust boundaries
+
+Data from outside the program is not trusted. A schema checks it before the code uses it.
+The domain does not validate. Its types are already trusted.
+
+| Boundary | Where | What the schema checks |
+|---|---|---|
+| Project in `localStorage` | `LocalStorageProjectStorage.load` | Shape (`parseProjectJson`), then the invariants of ADR 0004 |
+| Imported project file | `parseProjectJson` (no import dialog exists yet) | Same |
+| Run records in IndexedDB | `IndexedDbRunHistory.get` and `list` | The full record on `get`. The fields of a summary on `list` |
+| Collapsed palette sections | `LocalStoragePreferenceStore` | A record from section title to boolean |
+| Messages from the Worker | `WorkerRuntime` (`worker-schema.ts`) | Message type, trace events and value snapshots |
+
+Rules:
+
+1. The schemas are in `src/schemas`. They depend on Modeling only. Only `adapters/` folders import `src/schemas`.
+   The rule `schemas-only-from-adapters` in `.dependency-cruiser.cjs` enforces this.
+2. Only `adapters/` folders and `src/schemas` import the schema library. ESLint and dependency-cruiser enforce this.
+3. A parse function returns a `Result`. The adapter converts the error to its own error union (`invalid-record`)
+   or to a `DomainError` with the code `invalid-project`.
+4. The shape check runs before the invariants. `parseProjectJson` does both.
+   The old loader in Modeling (`deserializeProject`) is gone, because Modeling does not validate.
+5. A damaged run record does not appear in the history list. `get` returns `invalid-record` for it.
+   The other runs stay usable.
+6. A message from the Worker that does not match its schema ends the run with the status `error`.
+   The Worker runs code of the user, so the main thread does not trust it.
+7. The schemas are tolerant. A field that old saved data may lack gets a default value (`origin` is `user`).
+   A key that the schema does not know is dropped when the value is read.
+   Saved projects and saved runs from before this change still load. A test checks this.
+
+### Choice of the schema library
+
+We compared Valibot and Zod. We built the same schema with each library (a project with definitions,
+bodies, nodes and edges, and the trace events and Worker messages) and bundled it with esbuild, minified:
+
+| Library | Minified | Gzip |
+|---|---|---|
+| Valibot 1.5.0 | 7.2 kB | 2.4 kB |
+| Zod 4.6.7 (classic) | 455 kB | 92.9 kB |
+| Zod 4.6.7 (`zod/mini`) | 23.8 kB | 7.6 kB |
+
+We chose Valibot, because its bundle is the smallest, and each function is tree-shakable.
+In the app, the main bundle grew from 1647.90 kB to 1651.47 kB gzip (+3.6 kB, with the schemas and the adapter code).
+The Worker bundle did not change (2.72 kB gzip), because the Worker does not import the schemas.
+
 ## Consequences
 
 - A new port function returns a `Result`. The adapter test checks each error kind.
 - The orchestrator has no `try`/`catch` around a port call. It reads the `Result`.
   One `try`/`catch` stays around code generation and edge check, because a bug in pure code must not stop the editor.
 - A reader can find all places that throw with one search: the adapters, the UI and `enterDef`.
+- A new adapter that reads data from outside adds a schema in `src/schemas`, and a test with a damaged input.

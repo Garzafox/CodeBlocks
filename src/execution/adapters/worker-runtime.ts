@@ -20,7 +20,8 @@ import {
   type Runtime,
   type RuntimeError,
 } from '../../modeling';
-import type { RunMessage, WorkerMessage } from './worker-protocol';
+import type { RunMessage } from './worker-protocol';
+import { parseWorkerMessage } from './worker-schema';
 import { DEFAULT_MAX_EVENTS, DEFAULT_TIMEOUT_MS } from '../limits';
 
 function transpileBundle(bundleTs: string): string {
@@ -79,8 +80,19 @@ class RunSession {
     });
   }
 
-  private onMessage(msg: WorkerMessage | undefined): void {
-    if (!msg || this.settled) return;
+  private onMessage(raw: unknown): void {
+    if (this.settled) return;
+    const parsed = parseWorkerMessage(raw);
+    if (!parsed.ok) {
+      this.finish({
+        status: 'error',
+        error: `The worker sent a message that is not valid: ${parsed.error.message}`,
+        durationMs: this.elapsed(),
+        truncated: this.truncated,
+      });
+      return;
+    }
+    const msg = parsed.value;
     switch (msg.type) {
       case 'events':
         this.truncated = this.truncated || msg.truncated;
@@ -127,7 +139,7 @@ class RunSession {
     }
     this.worker = worker;
 
-    worker.onmessage = (e: MessageEvent<WorkerMessage>) => this.onMessage(e.data);
+    worker.onmessage = (e: MessageEvent) => this.onMessage(e.data);
     worker.onerror = (e: ErrorEvent) => {
       this.finish({
         status: 'error',

@@ -34,7 +34,9 @@ import {
 } from './project-commands';
 import type { Result } from './result';
 import { seedProject } from './seed';
-import { deserializeProject, serializeProject } from './serialize';
+import { serializeProject } from './serialize';
+// The loader lives in src/schemas. This test checks that it runs the invariants.
+import { parseProjectJson as deserializeProject } from '../schemas';
 import type { DomainError } from './errors';
 import type {
   Definition,
