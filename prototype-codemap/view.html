@@ -1,0 +1,170 @@
+<!doctype html>
+<!-- PROTOTYPE — throwaway view for codemap.mjs. Data is inlined at build time. -->
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Codemap Prototype</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #74746e; --line: #d9d9d3;
+    --same: #a3a39c; --add: #1f9d55; --del: #d64545; --move: #2f6fdb; --chg: #d68a00; --table: #8a5cd6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #161615; --panel: #1f1f1d; --ink: #ecece6; --muted: #9a9a92; --line: #33332f;
+      --same: #5d5d57; --add: #3fc97a; --del: #f06a6a; --move: #6b9bff; --chg: #f0b23c; --table: #b48cff; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 13px/1.4 ui-sans-serif, system-ui, sans-serif; background: var(--bg); color: var(--ink);
+    display: grid; grid-template-columns: 1fr 340px; height: 100vh; overflow: hidden; }
+  header { position: absolute; top: 12px; left: 12px; right: 352px; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  header h1 { font-size: 13px; margin: 0 8px 0 0; font-weight: 600; }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: var(--panel); }
+  .seg button { border: 0; background: none; color: var(--ink); padding: 5px 10px; cursor: pointer; font: inherit; }
+  .seg button.on { background: var(--ink); color: var(--bg); }
+  label.chk { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+  .legend { display: flex; gap: 10px; color: var(--muted); background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 4px 8px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 4px; vertical-align: -1px; }
+  svg { width: 100%; height: 100vh; cursor: grab; display: block; }
+  aside { background: var(--panel); border-left: 1px solid var(--line); overflow: auto; padding: 14px; }
+  aside h2 { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 16px 0 6px; }
+  aside h2:first-child { margin-top: 0; }
+  .f { padding: 6px 8px; border-radius: 6px; cursor: pointer; border: 1px solid transparent; }
+  .f:hover { border-color: var(--line); }
+  .f b { font-weight: 600; } .f small { color: var(--muted); display: block; }
+  .tag { font-size: 11px; padding: 0 5px; border-radius: 4px; background: var(--line); margin-right: 4px; }
+  text { font-size: var(--fs, 11px); fill: var(--ink); pointer-events: none; paint-order: stroke; stroke: var(--bg); stroke-width: var(--sw, 3px); }
+  .dim { opacity: .12; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <div class="seg" id="views"><button data-v="base">Before</button><button data-v="head">After</button><button data-v="diff" class="on">Diff</button></div>
+  <label class="chk"><input type="checkbox" id="tables" /> Convex tables</label>
+  <div class="legend"><span><i style="background:var(--add)"></i>added</span><span><i style="background:var(--del)"></i>removed</span><span><i style="background:var(--move)"></i>moved</span><span><i style="background:var(--chg)"></i>edge count changed</span></div>
+</header>
+<svg id="svg"><defs>
+  <marker id="arr" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker>
+</defs><g id="vp"><g id="E"></g><g id="N"></g></g></svg>
+<aside id="side"></aside>
+<script>
+const DATA = /*DATA*/null;
+const $ = (s) => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+let view = DATA.nodes.some((n) => n.base && !n.head) || DATA.edges.some((e) => e.base) ? 'diff' : 'head';
+let showTables = false, selected = null;
+$('#title').textContent = DATA.title;
+
+// Deterministic force layout on the union graph, so nodes keep their place in every view.
+const hash = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 0) / 2 ** 32; };
+const linked = new Set(DATA.edges.flatMap((e) => [e.from, e.to]));
+const nodes = DATA.nodes.filter((n) => linked.has(n.id)).map((n) => { const a = hash(n.id) * Math.PI * 2, r = 200 + hash(n.id + 'r') * 300; return { ...n, x: Math.cos(a) * r, y: Math.sin(a) * r }; });
+const byId = new Map(nodes.map((n) => [n.id, n]));
+const links = DATA.edges.filter((e) => byId.has(e.from) && byId.has(e.to));
+const group = (id) => id.startsWith('table:') ? 'table' : id.split('/')[0];
+for (let it = 0; it < 500; it++) {
+  const t = 1 - it / 500;
+  for (const a of nodes) { a.vx = 0; a.vy = 0; }
+  for (let i = 0; i < nodes.length; i++) for (let j = i + 1; j < nodes.length; j++) {
+    const a = nodes[i], b = nodes[j]; let dx = a.x - b.x, dy = a.y - b.y; const d2 = dx * dx + dy * dy + 0.01;
+    const f = 9000 / d2; a.vx += dx * f; a.vy += dy * f; b.vx -= dx * f; b.vy -= dy * f;
+  }
+  for (const e of links) {
+    const a = byId.get(e.from), b = byId.get(e.to); const dx = b.x - a.x, dy = b.y - a.y;
+    const d = Math.sqrt(dx * dx + dy * dy) + 0.01, f = (d - 90) * 0.02;
+    a.vx += dx / d * f * d * 0.05; a.vy += dy / d * f * d * 0.05; b.vx -= dx / d * f * d * 0.05; b.vy -= dy / d * f * d * 0.05;
+  }
+  const cent = new Map();
+  for (const n of nodes) { const g = cent.get(group(n.id)) ?? { x: 0, y: 0, k: 0 }; g.x += n.x; g.y += n.y; g.k++; cent.set(group(n.id), g); }
+  for (const n of nodes) { const g = cent.get(group(n.id)); n.vx += (g.x / g.k - n.x) * 0.03 - n.x * 0.02; n.vy += (g.y / g.k - n.y) * 0.03 - n.y * 0.02; }
+  for (const n of nodes) { const s = Math.min(1, 30 / (Math.hypot(n.vx, n.vy) + 0.01)); n.x += n.vx * s * t; n.y += n.vy * s * t; }
+}
+
+const sum = (e) => e ? e.imports + e.api + e.write + e.read : 0;
+function edgeState(e) {
+  if (!e.base) return 'add'; if (!e.head) return 'del'; return sum(e.head) !== sum(e.base) ? 'chg' : 'same';
+}
+function nodeState(n) {
+  if (n.renamedFrom) return 'move'; if (n.head && !n.base) return 'add'; if (n.base && !n.head) return 'del'; return 'same';
+}
+const visibleNode = (n) => (showTables || !n.table) && (view === 'diff' || n[view]);
+const visibleEdge = (e) => (showTables || !e.to.startsWith('table:')) && (view === 'diff' || e[view]) && visibleNode(byId.get(e.from)) && visibleNode(byId.get(e.to));
+
+function draw() {
+  const E = $('#E'), N = $('#N'); E.innerHTML = ''; N.innerHTML = '';
+  const near = new Set();
+  if (selected) for (const e of links) if (visibleEdge(e) && (e.from === selected || e.to === selected)) { near.add(e.from); near.add(e.to); }
+  for (const e of links) {
+    if (!visibleEdge(e)) continue;
+    const a = byId.get(e.from), b = byId.get(e.to), st = view === 'diff' ? edgeState(e) : 'same';
+    const c = e[view === 'diff' ? 'head' : view] ?? e.base;
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy) || 1, rb = radius(b) + 3;
+    const l = document.createElementNS(NS, 'line');
+    l.setAttribute('x1', a.x); l.setAttribute('y1', a.y); l.setAttribute('x2', b.x - dx / d * rb); l.setAttribute('y2', b.y - dy / d * rb);
+    l.setAttribute('stroke', `var(--${st})`); l.setAttribute('stroke-width', Math.min(5, 0.6 + Math.log2(1 + sum(c)) * 0.8));
+    l.setAttribute('marker-end', 'url(#arr)'); if (st === 'del') l.setAttribute('stroke-dasharray', '4 3');
+    if (e.to.startsWith('table:')) l.setAttribute('stroke-dasharray', c && c.write ? '' : '2 3');
+    if (selected && !(e.from === selected || e.to === selected)) l.classList.add('dim');
+    const tt = document.createElementNS(NS, 'title');
+    tt.textContent = `${e.from} → ${e.to}\nbefore: ${fmt(e.base)}\nafter: ${fmt(e.head)}`; l.append(tt); E.append(l);
+  }
+  for (const n of nodes) {
+    if (!visibleNode(n)) continue;
+    const st = view === 'diff' ? nodeState(n) : 'same', r = radius(n);
+    const g = document.createElementNS(NS, 'g'); g.style.cursor = 'pointer';
+    const sh = document.createElementNS(NS, n.table ? 'rect' : 'circle');
+    if (n.table) { sh.setAttribute('x', n.x - r); sh.setAttribute('y', n.y - r); sh.setAttribute('width', r * 2); sh.setAttribute('height', r * 2); sh.setAttribute('rx', 3); }
+    else { sh.setAttribute('cx', n.x); sh.setAttribute('cy', n.y); sh.setAttribute('r', r); }
+    sh.setAttribute('fill', n.table ? 'var(--table)' : `var(--${st === 'same' ? 'same' : st})`);
+    if (n.findings.length) { sh.setAttribute('stroke', 'var(--del)'); sh.setAttribute('stroke-width', Math.min(4, n.findings.length)); }
+    const tx = document.createElementNS(NS, 'text'); tx.setAttribute('x', n.x + r + 3); tx.setAttribute('y', n.y + 3);
+    tx.textContent = n.renamedFrom && view !== 'head' ? (view === 'base' ? n.renamedFrom : `${n.renamedFrom} → ${n.id}`) : n.id;
+    if (selected && !near.has(n.id) && n.id !== selected) g.classList.add('dim');
+    g.append(sh, tx); g.onclick = (ev) => { ev.stopPropagation(); select(n.id); }; N.append(g);
+  }
+}
+const radius = (n) => n.table ? 6 : 4 + Math.sqrt(n.files || 1) * 1.6;
+const fmt = (e) => e ? Object.entries(e).filter(([k, v]) => typeof v === 'number' && v).map(([k, v]) => `${k} ${v}`).join(', ') || '—' : 'none';
+
+function side() {
+  const s = $('#side'); s.innerHTML = '';
+  if (selected) {
+    const n = byId.get(selected);
+    const ins = links.filter((e) => e.to === selected && visibleEdge(e)), outs = links.filter((e) => e.from === selected && visibleEdge(e));
+    s.innerHTML = `<h2>Selected</h2><div><b>${n.id}</b>${n.renamedFrom ? `<br><span class="tag">moved</span>from ${n.renamedFrom}` : ''}<br>
+      <span class="tag">${n.files} files</span><span class="tag">${n.loc} lines</span><span class="tag">in ${new Set(ins.map((e) => e.from)).size} areas</span><span class="tag">out ${outs.length}</span></div>
+      ${n.findings.length ? `<h2>Findings</h2>${n.findings.map((f) => `<div class="f">${f}</div>`).join('')}` : ''}
+      <h2>Used by</h2>${ins.map((e) => `<div class="f" data-id="${e.from}"><b>${e.from}</b><small>${fmt(e.head ?? e.base)} ${view === 'diff' ? '· ' + edgeState(e) : ''}</small></div>`).join('') || '<small>none</small>'}
+      <h2>Uses</h2>${outs.map((e) => `<div class="f" data-id="${e.to}"><b>${e.to}</b><small>${fmt(e.head ?? e.base)} ${view === 'diff' ? '· ' + edgeState(e) : ''}</small></div>`).join('') || '<small>none</small>'}`;
+  }
+  const h = document.createElement('div');
+  h.innerHTML = `<h2>Findings (after)</h2>` + DATA.findings.map((f) => `<div class="f" data-id="${f.area}"><span class="tag">${f.rule}</span><b>${f.target}</b><small>${f.text}</small></div>`).join('');
+  s.append(h);
+  s.querySelectorAll('[data-id]').forEach((el) => el.onclick = () => { if (el.dataset.id.startsWith('table:')) { showTables = true; $('#tables').checked = true; } select(el.dataset.id); });
+}
+function select(id) { selected = selected === id ? null : id; draw(); side(); }
+
+document.querySelectorAll('#views button').forEach((b) => b.onclick = () => {
+  view = b.dataset.v; document.querySelectorAll('#views button').forEach((x) => x.classList.toggle('on', x === b)); draw(); side();
+});
+document.querySelectorAll('#views button').forEach((x) => x.classList.toggle('on', x.dataset.v === view));
+$('#tables').onchange = (e) => { showTables = e.target.checked; draw(); side(); };
+
+// Pan and zoom.
+const svg = $('#svg'), vp = $('#vp');
+const xs = nodes.map((n) => n.x), ys = nodes.map((n) => n.y);
+const W = Math.max(400, innerWidth - 340), H = Math.max(300, innerHeight);
+let k = Math.min((W - 20) / (Math.max(...xs) - Math.min(...xs) + 260), H / (Math.max(...ys) - Math.min(...ys) + 160));
+let tx = W / 2 - ((Math.max(...xs) + Math.min(...xs)) / 2) * k, ty = H / 2 - ((Math.max(...ys) + Math.min(...ys)) / 2) * k;
+const apply = () => { vp.setAttribute('transform', `translate(${tx},${ty}) scale(${k})`); vp.style.setProperty('--fs', `${11 / k}px`); vp.style.setProperty('--sw', `${3 / k}px`); };
+svg.onwheel = (e) => { e.preventDefault(); const f = Math.exp(-e.deltaY * 0.0015); tx = e.offsetX - (e.offsetX - tx) * f; ty = e.offsetY - (e.offsetY - ty) * f; k *= f; apply(); };
+let drag = null;
+svg.onpointerdown = (e) => { drag = { x: e.clientX - tx, y: e.clientY - ty, moved: false }; };
+onpointermove = (e) => { if (drag) { tx = e.clientX - drag.x; ty = e.clientY - drag.y; drag.moved = true; apply(); } };
+onpointerup = () => { drag = null; };
+svg.onclick = () => { if (selected) select(selected); };
+apply(); draw(); side();
+</script>
+</body>
+</html>
