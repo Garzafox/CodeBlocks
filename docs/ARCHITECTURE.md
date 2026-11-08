@@ -248,8 +248,8 @@ The worker entry and the protocol are in `src/execution/adapters/`.
 - Errors: catch sync/async errors → `error` event (best-effort defId/nodeId:
   the trace runtime knows the last-started node) + outcome
   `{ status: 'error', error: message }`.
-- Timeout: main-thread timer; on fire, `worker.terminate()` → status
-  `timeout`. `cancel()` → terminate → `cancelled`. Worker is fresh per run
+- Timeout: main-thread timer (default 10 s, kept between 100 ms and 60 s); on fire, `worker.terminate()` → status
+  `timeout`. The Worker removes dangerous globals, guards `fetch` and runs under a Content Security Policy (ADR 0007). `cancel()` → terminate → `cancelled`. Worker is fresh per run
   (no reuse — termination safety beats warm-start).
 - Result: worker posts `{ type: 'done', result: snapshot, durationMs }`.
   `RunHandle.done` never rejects.
