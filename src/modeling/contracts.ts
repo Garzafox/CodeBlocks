@@ -2,8 +2,9 @@
  * Shared contracts. Compilation and Execution implement exactly these shapes.
  * Modeling publishes them, so that Compilation, Execution and Editor share one
  * set of types without depending on each other (see ADR 0003).
+ * The service ports in this file are implemented by adapters (see ADR 0005).
  * This file holds types only. Keep it free of code and free of imports
- * apart from ./types.
+ * apart from ./types, ./result and ./errors.
  */
 
 import type {
@@ -14,6 +15,8 @@ import type {
   PortId,
   Project,
 } from './types';
+import type { ExportError, RuntimeError, StorageError, TypeServiceError } from './errors';
+import type { Result } from './result';
 
 // ---------------------------------------------------------------------------
 // Codegen
@@ -93,16 +96,20 @@ export interface TypecheckResult {
 export interface TypeService {
   /** Re-typecheck after codegen. Incremental under the hood; safe to call
    * frequently (callers debounce). */
-  update(files: GeneratedFile[], spans: SpanMap): TypecheckResult;
+  update(
+    files: GeneratedFile[],
+    spans: SpanMap,
+  ): Result<TypecheckResult, TypeServiceError>;
   /** Would adding `candidateEdgeId` (already included in `files`/`spans` by
    * the caller, via a scratch codegen pass) produce errors on that edge?
-   * Returns null when the edge is valid, else the first error message.
+   * Returns `ok(null)` when the edge is valid, else `ok(message)` with the
+   * first error message. An `err` means that the check itself failed.
    * Must not disturb the state produced by `update`. */
   checkCandidate(
     files: GeneratedFile[],
     spans: SpanMap,
     candidateEdgeId: EdgeId,
-  ): string | null;
+  ): Result<string | null, TypeServiceError>;
 }
 
 // ---------------------------------------------------------------------------
@@ -211,7 +218,9 @@ export interface ExecuteOptions {
 }
 
 export interface Runtime {
-  execute(opts: ExecuteOptions): RunHandle;
+  /** An `err` means that the run could not start. Once a run starts, each
+   * ending (also an error in the user code) is a `RunOutcome` of `done`. */
+  execute(opts: ExecuteOptions): Result<RunHandle, RuntimeError>;
 }
 
 // ---------------------------------------------------------------------------
@@ -245,13 +254,25 @@ export interface RunSummary {
   error?: string;
   pinned: boolean;
   eventCount: number;
+  /** True when the history could not save the run. It stays in memory only. */
+  unsaved?: boolean;
 }
 
 export interface RunHistory {
   /** Persists a run and evicts oldest unpinned runs beyond the cap (20). */
-  save(run: RunRecord): Promise<void>;
-  list(): Promise<RunSummary[]>; // newest first
-  get(id: string): Promise<RunRecord | undefined>;
-  setPinned(id: string, pinned: boolean): Promise<void>;
-  remove(id: string): Promise<void>;
+  save(run: RunRecord): Promise<Result<void, StorageError>>;
+  list(): Promise<Result<RunSummary[], StorageError>>; // newest first
+  /** `ok(undefined)` means that no run has this id. */
+  get(id: string): Promise<Result<RunRecord | undefined, StorageError>>;
+  setPinned(id: string, pinned: boolean): Promise<Result<void, StorageError>>;
+  remove(id: string): Promise<Result<void, StorageError>>;
+}
+
+// ---------------------------------------------------------------------------
+// Export
+// ---------------------------------------------------------------------------
+
+export interface ProjectExporter {
+  /** Packs the generated files and the project JSON into a runnable zip. */
+  exportZip(files: GeneratedFile[], projectJson: string): Result<Blob, ExportError>;
 }

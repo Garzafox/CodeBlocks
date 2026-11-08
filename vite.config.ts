@@ -1,8 +1,9 @@
 import { defineConfig } from 'vitest/config';
 import { svelte } from '@sveltejs/vite-plugin-svelte';
+import { cspPlugin } from './csp';
 
 export default defineConfig({
-  plugins: [svelte()],
+  plugins: [svelte(), cspPlugin()],
   worker: {
     format: 'es',
   },
@@ -12,7 +13,12 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'v8',
-      include: ['src/modeling/**', 'src/compilation/**', 'src/execution/**'],
+      include: [
+        'src/modeling/**',
+        'src/compilation/**',
+        'src/execution/**',
+        'src/schemas/**',
+      ],
       exclude: ['**/*.test.ts'],
       reporter: ['text-summary'],
       // Measured on 2026-11-08: statements 88.6, branches 88.8, functions 95.0, lines 88.6.

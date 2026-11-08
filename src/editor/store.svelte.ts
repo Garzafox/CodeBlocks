@@ -65,6 +65,14 @@ export interface LogLine {
   t: number;
 }
 
+/** A message for the user about a failure that the app can survive. */
+export interface Notice {
+  /** A new notice with the same key replaces the old one. */
+  key: string;
+  level: 'warn' | 'error';
+  text: string;
+}
+
 export interface RunState {
   status: 'idle' | 'running' | 'replay';
   logs: LogLine[];
@@ -98,6 +106,8 @@ export class ProjectStore {
   runSummaries = $state<RunSummary[]>([]);
 
   runState = $state<RunState>({ status: 'idle', logs: [] });
+  /** Failures of the storage, the type service and the history. The console shows them. */
+  notices = $state<Notice[]>([]);
   debug = $state<DebugState>(emptyDebug());
   /** During replay: the snapshot being replayed renders instead of the live
    * project, and the code pane highlights `replayCodeLine`. */
@@ -395,6 +405,16 @@ export class ProjectStore {
   // -------------------------------------------------------------------------
   // Debug/run helpers (used by orchestrator + replay controller)
   // -------------------------------------------------------------------------
+
+  setNotice(key: string, level: Notice['level'], text: string) {
+    this.notices = [...this.notices.filter((n) => n.key !== key), { key, level, text }];
+  }
+
+  clearNotice(key: string) {
+    if (this.notices.some((n) => n.key === key)) {
+      this.notices = this.notices.filter((n) => n.key !== key);
+    }
+  }
 
   resetDebug() {
     this.debug = emptyDebug();

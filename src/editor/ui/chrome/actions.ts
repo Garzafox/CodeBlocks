@@ -1,4 +1,4 @@
-import { getActions, type AppActions } from '../../app-actions';
+import { getActions, type AppActions } from '../app-actions';
 
 /** Actions register at integration time — stay inert until then. */
 export function act(): AppActions | null {

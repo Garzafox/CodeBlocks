@@ -4,7 +4,7 @@
    * store.runState.status === 'replay'. Play/pause, single-step, scrubber
    * over the event index, speed cycle, run label, exit.
    */
-  import { getActions } from '../../app-actions';
+  import { getActions } from '../app-actions';
   import { store } from '../../store.svelte';
   import { replayController, type ReplayTransportState } from './ReplayController';
 

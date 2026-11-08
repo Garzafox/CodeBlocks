@@ -1,6 +1,6 @@
 /**
- * VFS + export — packages the generated display files into a runnable zip
- * (`fflate` zipSync) and triggers browser downloads via an object URL.
+ * `FflateProjectExporter` — packages the generated display files into a
+ * runnable zip with `fflate`.
  *
  * The exported zip layout:
  *   src/<generated files>          e.g. src/main.ts, src/definitions/double.ts
@@ -11,7 +11,15 @@
  */
 
 import { strToU8, zipSync } from 'fflate';
-import type { GeneratedFile } from '../modeling';
+import {
+  adapterFail,
+  causeText,
+  ok,
+  type ExportError,
+  type GeneratedFile,
+  type ProjectExporter,
+  type Result,
+} from '../../modeling';
 
 function projectName(projectJson: string): string {
   try {
@@ -97,30 +105,23 @@ function readme(name: string): string {
   ].join('\n');
 }
 
-/** Zip the generated files + project JSON into a runnable `tsx` package. */
-export function exportProjectZip(files: GeneratedFile[], projectJson: string): Blob {
-  const name = projectName(projectJson);
-  const entries: Record<string, Uint8Array> = {};
-  for (const file of files) {
-    entries[`src/${file.path}`] = strToU8(file.content);
+/** The `ProjectExporter` adapter. It uses `fflate`. */
+export class FflateProjectExporter implements ProjectExporter {
+  /** Zip the generated files + project JSON into a runnable `tsx` package. */
+  exportZip(files: GeneratedFile[], projectJson: string): Result<Blob, ExportError> {
+    try {
+      const name = projectName(projectJson);
+      const entries: Record<string, Uint8Array> = {};
+      for (const file of files) {
+        entries[`src/${file.path}`] = strToU8(file.content);
+      }
+      entries['project.codeblocks.json'] = strToU8(projectJson);
+      entries['README.md'] = strToU8(readme(name));
+      entries['package.json'] = strToU8(packageJson(slugify(name)));
+      entries['tsconfig.json'] = strToU8(tsconfigJson());
+      return ok(new Blob([zipSync(entries)], { type: 'application/zip' }));
+    } catch (cause) {
+      return adapterFail('zip-failed', causeText(cause), cause);
+    }
   }
-  entries['project.codeblocks.json'] = strToU8(projectJson);
-  entries['README.md'] = strToU8(readme(name));
-  entries['package.json'] = strToU8(packageJson(slugify(name)));
-  entries['tsconfig.json'] = strToU8(tsconfigJson());
-  const zipped = zipSync(entries);
-  return new Blob([zipped], { type: 'application/zip' });
-}
-
-/** Trigger a browser download for `blob` via a temporary object URL. */
-export function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement('a');
-  anchor.href = url;
-  anchor.download = filename;
-  anchor.style.display = 'none';
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 0);
 }

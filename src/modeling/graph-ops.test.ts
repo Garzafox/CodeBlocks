@@ -8,7 +8,7 @@ import {
 import { fibonacciProject } from './examples';
 import { seedProject } from './seed';
 import { libraryDefinitions } from '../library';
-import type { Definition, DefinitionIndex, GraphNode, Project } from './types';
+import type { Definition, DefinitionIndex, GraphEdge, GraphNode, Project } from './types';
 
 function indexFor(project: Project): DefinitionIndex {
   return {
@@ -116,9 +116,28 @@ describe('bodies stay acyclic', () => {
     const project = fibonacciProject();
     const def = project.definitions['def_fib'];
     if (def.kind !== 'graph') throw new Error('expected a graph definition');
-    const order = topoSort(def.body).map((n) => n.id);
+    const sorted = topoSort(def.body);
+    if (!sorted.ok) throw new Error('expected an order');
+    const order = sorted.value.map((n) => n.id);
     expect(order).toHaveLength(def.body.nodes.length);
     expect(order.indexOf('n_sub1')).toBeLessThan(order.indexOf('n_rec1'));
     expect(order.indexOf('n_add')).toBeLessThan(order.indexOf('n_sel'));
+  });
+});
+
+describe('topoSort on a body with a node cycle', () => {
+  it('returns an acyclic error and does not throw', () => {
+    const node = (id: string): GraphNode => ({ id, kind: 'literal', x: 0, y: 0 });
+    const edge = (id: string, from: string, to: string): GraphEdge => ({
+      id,
+      from: { node: from, port: 'out' },
+      to: { node: to, port: 'in' },
+    });
+    const result = topoSort({
+      nodes: [node('a'), node('b')],
+      edges: [edge('e1', 'a', 'b'), edge('e2', 'b', 'a')],
+    });
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error.code).toBe('acyclic');
   });
 });

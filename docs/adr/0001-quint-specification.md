@@ -50,9 +50,14 @@ Invariants:
 - `historyMatchesRuns`: the history contains only ended runs, with their final status.
 - `historyIsComplete`: each saved run is in the history, unless the user or the size limit removed it.
 - `saveOnlyAfterEnd`: the code saves a run only after it ended.
+- `failedSaveIsKept`: a run whose save failed stays in memory, unless the user deleted it.
+- `keptOnlyIfSaveFailed`: only a run whose save failed is kept in memory, and it is not in the history.
 
 The specification includes a failed save. A failed save means the run is not in the history.
-The code logs this error and does not retry.
+The orchestrator shows a message to the user and keeps the run in memory (`kept`).
+The user can still see, replay, pin and delete the run until the tab closes. The code does not retry.
+The action `discardKept` is the delete of such a run.
+`RunArchive` (`src/editor/run-archive.ts`) holds the kept runs. `src/editor/orchestrator.test.ts` checks this behavior with a failing `InMemoryRunHistory`.
 
 ### What the specification does not cover
 

@@ -45,6 +45,109 @@ const bodyWriteSelectors = [
   },
 ];
 
+// ---------------------------------------------------------------------------
+// Infrastructure rules (ADR 0005 and ADR 0006).
+// ---------------------------------------------------------------------------
+
+// To add a new external SDK (for example `stripe`, `resend` or `posthog-js`):
+// 1. Add the package name to `infrastructurePackages`.
+// 2. Add the same name to the rule `infrastructure-only-in-adapters` in
+//    .dependency-cruiser.cjs.
+// 3. Write the adapter in an `adapters/` folder, and create it in `src/main.ts`.
+// Only `adapters/` folders may then import the package.
+const infrastructurePackages = ['typescript', 'fflate'];
+// UI libraries. Only the Editor may import them.
+const uiPackages = ['@xyflow/svelte', 'shiki', 'svelte'];
+
+const infraImportMessage =
+  'Only an adapters/ folder may import this package (ADR 0005). Use a service port.';
+const uiImportMessage = 'Only the Editor may import this package (ADR 0005).';
+const infraGroup = { packages: infrastructurePackages, message: infraImportMessage };
+const uiGroup = { packages: uiPackages, message: uiImportMessage };
+// The schema library. Only adapters/ folders and src/schemas may import it (ADR 0006).
+const schemaGroup = {
+  packages: ['valibot'],
+  message: 'Only adapters/ folders and src/schemas may import this package (ADR 0006).',
+};
+
+const restrictImports = (...groups) => ({
+  paths: groups.flatMap(({ packages, message }) =>
+    packages.map((name) => ({ name, message })),
+  ),
+  patterns: groups.flatMap(({ packages, message }) =>
+    packages.map((name) => ({ group: [`${name}/*`], message })),
+  ),
+});
+
+const infraGlobals = ['indexedDB', 'localStorage', 'sessionStorage', 'Worker'].map(
+  (name) => ({
+    name,
+    message: 'Only an adapters/ folder may use this API (ADR 0005). Use a service port.',
+  }),
+);
+
+const throwSelector = {
+  selector: 'ThrowStatement',
+  message:
+    'Do not throw. Return a Result (ADR 0006). Only adapters/ folders and the Editor UI may throw.',
+};
+
+// What each context bans in `no-restricted-syntax`. The last matching block
+// wins in a flat config, so each block lists all the selectors of its files.
+const syntaxFor = (ctx, { withThrow }) => [
+  ...(ctx === 'editor' ? [] : runeSelectors),
+  ...(ctx === 'modeling' ? [] : bodyWriteSelectors),
+  ...(withThrow ? [throwSelector] : []),
+];
+
+const contextNames = ['modeling', 'compilation', 'execution', 'library', 'editor'];
+const infrastructureBlocks = contextNames.flatMap((ctx) => {
+  const files = [`src/${ctx}/**/*.{ts,svelte}`];
+  const isEditor = ctx === 'editor';
+  const nonAdapterImports = isEditor
+    ? restrictImports(infraGroup, schemaGroup)
+    : restrictImports(infraGroup, uiGroup, schemaGroup);
+  return [
+    {
+      files,
+      rules: {
+        'no-restricted-imports': ['error', nonAdapterImports],
+        'no-restricted-globals': ['error', ...infraGlobals],
+        'no-restricted-syntax': ['error', ...syntaxFor(ctx, { withThrow: true })],
+      },
+    },
+    {
+      // Adapters may use infrastructure libraries. Other contexts still keep out the UI libraries.
+      files: [`src/${ctx}/adapters/**`],
+      rules: {
+        'no-restricted-imports': isEditor ? 'off' : ['error', restrictImports(uiGroup)],
+        'no-restricted-globals': 'off',
+        'no-restricted-syntax': ['error', ...syntaxFor(ctx, { withThrow: false })],
+      },
+    },
+    {
+      // Tests may use any package to check results. They are not shipped.
+      files: [`src/${ctx}/**/*.test.ts`],
+      rules: {
+        'no-restricted-imports': 'off',
+        'no-restricted-globals': 'off',
+        'no-restricted-syntax': ['error', ...syntaxFor(ctx, { withThrow: false })],
+      },
+    },
+    ...(isEditor
+      ? [
+          {
+            files: ['src/editor/ui/**'],
+            ignores: ['src/editor/ui/**/*.test.ts'],
+            rules: {
+              'no-restricted-syntax': ['error', ...syntaxFor(ctx, { withThrow: false })],
+            },
+          },
+        ]
+      : []),
+  ];
+});
+
 export default tseslint.config(
   { ignores: ['dist/', 'node_modules/', 'coverage/'] },
   js.configs.recommended,
@@ -90,26 +193,52 @@ export default tseslint.config(
       'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
     },
   },
+  ...infrastructureBlocks,
   {
-    // Only Modeling changes `body.nodes` and `body.edges` (ADR 0004).
-    // Other code reads them. It changes them through the store.
-    files: ['src/**/*.{ts,svelte}'],
-    ignores: ['src/modeling/**'],
-    rules: { 'no-restricted-syntax': ['error', ...bodyWriteSelectors] },
+    // The boundary schemas. They use the schema library, and nothing else outside Modeling.
+    files: ['src/schemas/**'],
+    ignores: ['src/schemas/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': ['error', restrictImports(infraGroup, uiGroup)],
+      'no-restricted-globals': ['error', ...infraGlobals],
+      'no-restricted-syntax': [
+        'error',
+        ...runeSelectors,
+        ...bodyWriteSelectors,
+        throwSelector,
+      ],
+    },
   },
   {
-    // Modeling, Compilation, Execution and Library must work without Svelte.
-    // Import rules live in .dependency-cruiser.cjs. This rule bans Svelte runes.
-    files: ['src/compilation/**', 'src/execution/**', 'src/library/**'],
-    rules: { 'no-restricted-syntax': ['error', ...runeSelectors, ...bodyWriteSelectors] },
+    // The root files and the test helpers. They are not part of a context.
+    files: ['src/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        restrictImports(infraGroup, uiGroup, schemaGroup),
+      ],
+      'no-restricted-globals': ['error', ...infraGlobals],
+      'no-restricted-syntax': [
+        'error',
+        ...runeSelectors,
+        ...bodyWriteSelectors,
+        throwSelector,
+      ],
+    },
   },
   {
-    files: ['src/modeling/**'],
-    rules: { 'no-restricted-syntax': ['error', ...runeSelectors] },
+    files: ['src/testing/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        restrictImports(infraGroup, uiGroup, schemaGroup),
+      ],
+      'no-restricted-syntax': ['error', ...runeSelectors, ...bodyWriteSelectors],
+    },
   },
   {
     // Tests are long by nature. Keep the size rules away from them.
-    files: ['**/*.test.ts'],
+    files: ['**/*.test.ts', 'src/testing/contracts/**'],
     rules: {
       'max-lines': 'off',
       'max-lines-per-function': 'off',

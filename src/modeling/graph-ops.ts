@@ -19,6 +19,8 @@ import type {
   Project,
 } from './types';
 import { nodePorts } from './ports';
+import { fail, type DomainError } from './errors';
+import { ok, type Result } from './result';
 
 export function nodeById(body: GraphBody, id: NodeId): GraphNode | undefined {
   return body.nodes.find((n) => n.id === id);
@@ -92,7 +94,9 @@ function countIncomingEdges(body: GraphBody): Map<NodeId, number> {
 /** Topological order over the body's nodes (Kahn). Edges are the only
  * dependencies. Throws if a cycle exists (invariant violation — the store
  * never lets one in). Ties break by y then id for deterministic codegen. */
-export function topoSort(body: GraphBody): GraphNode[] {
+/** Orders the nodes so that each node comes after the nodes that feed it.
+ * A cycle is an `acyclic` error. A valid body never has a cycle. */
+export function topoSort(body: GraphBody): Result<GraphNode[], DomainError> {
   const indegree = countIncomingEdges(body);
   const ready = body.nodes.filter((n) => indegree.get(n.id) === 0).sort(byPosition);
   const out: GraphNode[] = [];
@@ -109,9 +113,9 @@ export function topoSort(body: GraphBody): GraphNode[] {
     }
   }
   if (out.length !== body.nodes.length) {
-    throw new Error('Graph contains a cycle — DAG invariant violated');
+    return fail('acyclic', 'The body has a node cycle.');
   }
-  return out;
+  return ok(out);
 }
 
 /** Definitions reachable from `entry` through call/fnref nodes (entry first,

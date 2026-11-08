@@ -44,8 +44,11 @@ module lifecycle {
   // Runs for which the save finished, or failed. A run is in at most one of the two sets.
   var saved: Set[int]
   var saveFailed: Set[int]
-  // Runs that the user or the size limit removed from the history.
+  // Runs that the user or the size limit removed from the history,
+  // or that the user deleted from memory after a failed save.
   var removed: Set[int]
+  // Runs whose save failed. The orchestrator keeps them in memory and shows a message.
+  var kept: Set[int]
 
   pure def ended(s: str): bool = s != "new" and s != "running"
 
@@ -70,6 +73,7 @@ module lifecycle {
     history' = history,
     saved' = saved,
     saveFailed' = saveFailed,
+    kept' = kept,
     removed' = removed,
   }
 
@@ -88,6 +92,7 @@ module lifecycle {
     history' = history,
     saved' = saved,
     saveFailed' = saveFailed,
+    kept' = kept,
     removed' = removed,
   }
 
@@ -134,6 +139,7 @@ module lifecycle {
         history' = history,
         saved' = saved,
         saveFailed' = saveFailed,
+        kept' = kept,
         removed' = removed,
       }
     }
@@ -159,6 +165,7 @@ module lifecycle {
     history' = history,
     saved' = saved,
     saveFailed' = saveFailed,
+    kept' = kept,
     removed' = removed,
   }
 
@@ -177,6 +184,7 @@ module lifecycle {
     history' = history,
     saved' = saved,
     saveFailed' = saveFailed,
+    kept' = kept,
     removed' = removed,
   }
 
@@ -197,6 +205,7 @@ module lifecycle {
     },
     saved' = saved.union(Set(r)),
     saveFailed' = saveFailed,
+    kept' = kept,
     status' = status,
     endCount' = endCount,
     workerAlive' = workerAlive,
@@ -207,12 +216,14 @@ module lifecycle {
     receivedAtEnd' = receivedAtEnd,
   }
 
-  // The save fails. The code logs the error. The run is not in the history.
+  // The save fails. The orchestrator shows a message and keeps the run in memory.
+  // The run is not in the history.
   action saveFails(r: int): bool = all {
     ended(status.get(r)),
     not(saved.contains(r)),
     not(saveFailed.contains(r)),
     saveFailed' = saveFailed.union(Set(r)),
+    kept' = kept.union(Set(r)),
     saved' = saved,
     status' = status,
     endCount' = endCount,
@@ -224,6 +235,24 @@ module lifecycle {
     receivedAtEnd' = receivedAtEnd,
     history' = history,
     removed' = removed,
+  }
+
+  // The user deletes a run that is only in memory (its save failed).
+  action discardKept(r: int): bool = all {
+    kept.contains(r),
+    kept' = kept.exclude(Set(r)),
+    removed' = removed.union(Set(r)),
+    status' = status,
+    endCount' = endCount,
+    workerAlive' = workerAlive,
+    workerFinished' = workerFinished,
+    channel' = channel,
+    received' = received,
+    sent' = sent,
+    receivedAtEnd' = receivedAtEnd,
+    history' = history,
+    saved' = saved,
+    saveFailed' = saveFailed,
   }
 
   // The user deletes a run from the history.
@@ -241,6 +270,7 @@ module lifecycle {
     receivedAtEnd' = receivedAtEnd,
     saved' = saved,
     saveFailed' = saveFailed,
+    kept' = kept,
   }
 
   // ---------------------------------------------------------------------------
@@ -294,6 +324,17 @@ module lifecycle {
   val saveOnlyAfterEnd: bool =
     RUNS.forall(r => (saved.contains(r) or saveFailed.contains(r)) implies ended(status.get(r)))
 
+  // A run whose save failed stays in memory, unless the user deleted it.
+  // The code never drops a run without a trace.
+  val failedSaveIsKept: bool =
+    saveFailed.forall(r => kept.contains(r) or removed.contains(r))
+
+  // Only a run whose save failed is kept in memory, and it is not in the history.
+  val keptOnlyIfSaveFailed: bool = and {
+    kept.subseteq(saveFailed),
+    kept.forall(r => not(history.indices().exists(i => history[i].id == r))),
+  }
+
   val allInvariants: bool = and {
     exactlyOneStatus,
     noEventAfterEnd,
@@ -303,6 +344,8 @@ module lifecycle {
     historyMatchesRuns,
     historyIsComplete,
     saveOnlyAfterEnd,
+    failedSaveIsKept,
+    keptOnlyIfSaveFailed,
   }
 
   // ---------------------------------------------------------------------------
@@ -315,6 +358,8 @@ module lifecycle {
   val noLateDone: bool =
     not(RUNS.exists(r => (status.get(r) == "timeout" or status.get(r) == "cancelled")
       and channel.get(r).indices().exists(i => channel.get(r)[i] == "done")))
+  // A run is kept in memory after a failed save.
+  val noKeptRun: bool = kept.size() == 0
   // The channel holds a late event after the run ended.
   val noLateEvent: bool =
     not(RUNS.exists(r => ended(status.get(r)) and channel.get(r).indices().exists(i => channel.get(r)[i] == "event")))
@@ -335,6 +380,7 @@ module lifecycle {
     history' = List(),
     saved' = Set(),
     saveFailed' = Set(),
+    kept' = Set(),
     removed' = Set(),
   }
 
@@ -352,6 +398,7 @@ module lifecycle {
       saveRun(r),
       saveFails(r),
       removeRun(r),
+      discardKept(r),
     }
   }
 }

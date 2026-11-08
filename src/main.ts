@@ -1,9 +1,27 @@
-import { mount } from 'svelte';
+/**
+ * Composition root. This is the only file that creates adapters (see ADR 0005).
+ */
+
 import './app.css';
-import App from './App.svelte';
+import { codegen } from './compilation';
+import { FflateProjectExporter, TscTypeService } from './compilation/adapters';
+import { IndexedDbRunHistory, WorkerRuntime } from './execution/adapters';
+import {
+  BrowserFileDownloader,
+  LocalStoragePreferenceStore,
+  LocalStorageProjectStorage,
+} from './editor/adapters';
+import { mountEditor, type AppPorts } from './editor';
 
-const app = mount(App, {
-  target: document.getElementById('app')!,
-});
+const ports: AppPorts = {
+  codegen,
+  typeService: new TscTypeService(),
+  exporter: new FflateProjectExporter(),
+  runtime: new WorkerRuntime(),
+  history: new IndexedDbRunHistory(),
+  storage: new LocalStorageProjectStorage(),
+  downloader: new BrowserFileDownloader(),
+  preferences: new LocalStoragePreferenceStore(),
+};
 
-export default app;
+mountEditor(document.getElementById('app')!, ports);

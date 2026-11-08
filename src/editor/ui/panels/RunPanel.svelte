@@ -1,6 +1,6 @@
 <script lang="ts">
   import { store } from '../../store.svelte';
-  import { getActions, type AppActions } from '../../app-actions';
+  import { getActions, type AppActions } from '../app-actions';
   import type { RunStatus } from '../../../modeling';
   import { formatDuration, relativeTime } from './panel-utils';
 
@@ -60,6 +60,14 @@
               <span>{formatDuration(run.durationMs)}</span>
               <span class="sep">·</span>
               <span>{run.eventCount} events</span>
+              {#if run.unsaved}
+                <span class="sep">·</span>
+                <span
+                  title="The history could not save this run. It stays until you close the tab."
+                >
+                  not saved
+                </span>
+              {/if}
             </div>
             <div
               class="preview"
