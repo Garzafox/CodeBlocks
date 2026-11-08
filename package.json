@@ -9,12 +9,14 @@
     "check": "svelte-check --tsconfig ./tsconfig.app.json",
     "preview": "vite preview",
     "test": "vitest run",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "depcruise": "depcruise src"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@sveltejs/vite-plugin-svelte": "^5.0.3",
     "@tsconfig/svelte": "^5.0.4",
+    "dependency-cruiser": "^18.7.2",
     "eslint": "^10.14.0",
     "eslint-plugin-sonarjs": "^4.2.2",
     "eslint-plugin-svelte": "^3.24.1",
