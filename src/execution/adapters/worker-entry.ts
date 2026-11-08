@@ -7,9 +7,9 @@
  * thread (it terminates this worker); each run gets a fresh worker.
  */
 
-import { isStackOverflow, RECURSION_HELP, TraceRuntime } from './trace-runtime';
-import { snapshotValue } from './snapshot';
-import type { RunMessage, WorkerMessage } from './protocol';
+import { isStackOverflow, RECURSION_HELP, TraceRuntime } from '../runtime/trace-runtime';
+import { snapshotValue } from '../runtime/snapshot';
+import type { RunMessage, WorkerMessage } from './worker-protocol';
 
 const ctx = globalThis as unknown as {
   postMessage(message: WorkerMessage): void;

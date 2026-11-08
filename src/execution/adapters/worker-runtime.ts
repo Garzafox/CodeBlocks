@@ -1,5 +1,5 @@
 /**
- * Runtime — sandboxed execution of the instrumented codegen bundle in a
+ * `WorkerRuntime` — sandboxed execution of the instrumented codegen bundle in a
  * dedicated module Worker. Implements `Runtime` from modeling/contracts.
  *
  * Main-thread side: transpiles the TS bundle to ES2022 JS, spins a fresh
@@ -10,10 +10,8 @@
 
 import ts from 'typescript';
 import type { ExecuteOptions, RunHandle, RunOutcome, Runtime } from '../../modeling';
-import type { RunMessage, WorkerMessage } from './protocol';
-
-const DEFAULT_TIMEOUT_MS = 10_000;
-const DEFAULT_MAX_EVENTS = 10_000;
+import type { RunMessage, WorkerMessage } from './worker-protocol';
+import { DEFAULT_MAX_EVENTS, DEFAULT_TIMEOUT_MS } from '../limits';
 
 function errorText(err: unknown): string {
   return err instanceof Error ? err.message : String(err);
@@ -128,7 +126,7 @@ class RunSession {
 
     let worker: Worker;
     try {
-      worker = new Worker(new URL('./worker.ts', import.meta.url), {
+      worker = new Worker(new URL('./worker-entry.ts', import.meta.url), {
         type: 'module',
       });
     } catch (err) {
@@ -168,9 +166,9 @@ class RunSession {
   }
 }
 
-export function execute(opts: ExecuteOptions): RunHandle {
-  return new RunSession(opts).start();
+/** The `Runtime` adapter. It runs each program in a fresh Web Worker. */
+export class WorkerRuntime implements Runtime {
+  execute(opts: ExecuteOptions): RunHandle {
+    return new RunSession(opts).start();
+  }
 }
-
-/** @public Contract entry point. The app calls `execute` directly. */
-export const runtime: Runtime = { execute };

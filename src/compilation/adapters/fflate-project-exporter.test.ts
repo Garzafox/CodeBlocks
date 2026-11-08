@@ -1,7 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
-import type { GeneratedFile } from '../modeling';
-import { exportProjectZip } from './vfs';
+import type { GeneratedFile } from '../../modeling';
+import { FflateProjectExporter } from './fflate-project-exporter';
 
 const files: GeneratedFile[] = [
   { path: 'main.ts', content: "import { main } from './definitions/main';\nmain();\n" },
@@ -22,7 +22,13 @@ async function unzip(blob: Blob): Promise<Record<string, Uint8Array>> {
   return unzipSync(new Uint8Array(await blob.arrayBuffer()));
 }
 
-describe('exportProjectZip', () => {
+function exportProjectZip(input: GeneratedFile[], json: string): Blob {
+  const result = new FflateProjectExporter().exportZip(input, json);
+  if (!result.ok) throw new Error(result.error.message);
+  return result.value;
+}
+
+describe('FflateProjectExporter', () => {
   it('packages generated files under src/ plus project + scaffolding', async () => {
     const blob = exportProjectZip(files, projectJson);
     expect(blob.type).toBe('application/zip');

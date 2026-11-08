@@ -2,7 +2,7 @@
  * App actions. The orchestrator registers them. The UI calls them through here.
  */
 
-import type { NodeId, PortId } from '../modeling';
+import type { NodeId, PortId } from '../../modeling';
 
 export interface AppActions {
   run(): Promise<void>;
@@ -17,6 +17,9 @@ export interface AppActions {
     from: { node: NodeId; port: PortId },
     to: { node: NodeId; port: PortId },
   ): boolean;
+  /** The collapsed sections of the palette, saved in the user preferences. */
+  loadPaletteCollapsed(): Record<string, boolean>;
+  savePaletteCollapsed(collapsed: Record<string, boolean>): void;
 }
 
 let registered: AppActions | null = null;

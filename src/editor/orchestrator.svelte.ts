@@ -1,19 +1,14 @@
 /**
  * Integration layer: watches the project store, drives codegen + typecheck,
  * implements AppActions (run / export / replay / edge validation), and
- * persists state. This is the only module that imports engine code.
+ * persists state. It gets all its service ports from `AppPorts` (ADR 0005).
  */
 
-import {
-  codegen,
-  createTypeService,
-  exportProjectZip,
-  downloadBlob,
-} from '../compilation';
-import { execute, createRunHistory } from '../execution';
+import { DEFAULT_TIMEOUT_MS } from '../execution';
+import type { AppPorts } from './ports';
 import { replayController } from './ui/replay/ReplayController';
 import { store } from './store.svelte';
-import { registerActions, type AppActions } from './app-actions';
+import { registerActions, type AppActions } from './ui/app-actions';
 import {
   type CodegenResult,
   type RunOutcome,
@@ -25,13 +20,11 @@ import {
   connect,
   newEdgeId,
   newRunId,
-  loadFromLocalStorage,
-  saveToLocalStorage,
   serializeProject,
 } from '../modeling';
 
 const REFRESH_DEBOUNCE_MS = 150;
-const RUN_TIMEOUT_MS = 10_000;
+const PALETTE_COLLAPSED_KEY = 'codeblocks.palette.collapsed.v1';
 
 type Endpoint = { node: NodeId; port: PortId };
 
@@ -70,30 +63,32 @@ function cloneProject(): Project {
 }
 
 class Orchestrator {
-  private readonly typeService = createTypeService();
-  private readonly history = createRunHistory();
   private lastCodegen: CodegenResult | null = null;
   private refreshTimer: ReturnType<typeof setTimeout> | null = null;
   private canConnectCache = new Map<string, boolean>();
   private currentRun: { cancel(): void } | null = null;
 
-  constructor() {
-    const saved = loadFromLocalStorage();
-    if (saved) store.loadProject(saved);
+  constructor(private readonly ports: AppPorts) {
+    const saved = ports.storage.load();
+    if (saved.ok && saved.value) store.loadProject(saved.value);
+  }
+
+  private get history() {
+    return this.ports.history;
   }
 
   refreshNow = (): void => {
     try {
-      const result = codegen.generate(store.project, store.liveIndex);
+      const result = this.ports.codegen.generate(store.project, store.liveIndex);
       this.lastCodegen = result;
       store.generatedFiles = result.files;
       store.codegenProblems = result.problems;
-      store.typecheck = this.typeService.update(result.files, result.spans);
+      store.typecheck = this.ports.typeService.update(result.files, result.spans);
     } catch (err) {
       console.error('[codeblocks] refresh failed', err);
     }
     this.canConnectCache = new Map();
-    saveToLocalStorage(store.project);
+    this.ports.storage.save(store.project);
   };
 
   scheduleRefresh(): void {
@@ -154,10 +149,10 @@ class Orchestrator {
     store.resetDebug();
     store.runState = { status: 'running', logs: [], startedAt };
 
-    const handle = execute({
+    const handle = this.ports.runtime.execute({
       bundleTs: gen.bundle,
       entryIsAsync: gen.asyncDefs.has(store.project.entryDefId),
-      timeoutMs: RUN_TIMEOUT_MS,
+      timeoutMs: DEFAULT_TIMEOUT_MS,
       onEvent(batch) {
         for (const e of batch) {
           events.push(e);
@@ -195,10 +190,15 @@ class Orchestrator {
   async exportZip(): Promise<void> {
     const gen = this.refreshBeforeUse();
     if (!gen) return;
-    const blob = exportProjectZip(gen.files, serializeProject(store.project));
+    const zip = this.ports.exporter.exportZip(gen.files, serializeProject(store.project));
+    if (!zip.ok) {
+      console.error('[codeblocks] export failed', zip.error);
+      return;
+    }
     const name =
       store.project.name.replace(/[^A-Za-z0-9_-]+/g, '-').toLowerCase() || 'codeblocks';
-    downloadBlob(blob, `${name}.zip`);
+    const saved = this.ports.downloader.download(zip.value, `${name}.zip`);
+    if (!saved.ok) console.error('[codeblocks] download failed', saved.error);
   }
 
   async startReplay(runId: string): Promise<void> {
@@ -238,8 +238,8 @@ class Orchestrator {
       get: (id: string) => candidate.definitions[id] ?? store.liveIndex.get(id),
       all: () => store.liveIndex.all(),
     };
-    const gen = codegen.generate(candidate, index);
-    return this.typeService.checkCandidate(gen.files, gen.spans, edgeId) === null;
+    const gen = this.ports.codegen.generate(candidate, index);
+    return this.ports.typeService.checkCandidate(gen.files, gen.spans, edgeId) === null;
   }
 
   canConnect(from: Endpoint, to: Endpoint): boolean {
@@ -257,8 +257,21 @@ class Orchestrator {
     return ok;
   }
 
+  loadPaletteCollapsed(): Record<string, boolean> {
+    const stored = this.ports.preferences.get(PALETTE_COLLAPSED_KEY);
+    const value = stored.ok ? stored.value : undefined;
+    if (typeof value !== 'object' || value === null || Array.isArray(value)) return {};
+    return value as Record<string, boolean>;
+  }
+
+  savePaletteCollapsed(collapsed: Record<string, boolean>): void {
+    this.ports.preferences.set(PALETTE_COLLAPSED_KEY, collapsed);
+  }
+
   actions(): AppActions {
     return {
+      loadPaletteCollapsed: () => this.loadPaletteCollapsed(),
+      savePaletteCollapsed: (collapsed) => this.savePaletteCollapsed(collapsed),
       run: () => this.run(),
       cancelRun: () => this.cancelRun(),
       exportZip: () => this.exportZip(),
@@ -273,11 +286,11 @@ class Orchestrator {
 
 let initialized = false;
 
-export function initOrchestrator(): () => void {
+export function initOrchestrator(ports: AppPorts): () => void {
   if (initialized) return () => {};
   initialized = true;
 
-  const orchestrator = new Orchestrator();
+  const orchestrator = new Orchestrator(ports);
   registerActions(orchestrator.actions());
 
   // React to structural changes.

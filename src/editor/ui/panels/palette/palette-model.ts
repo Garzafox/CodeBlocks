@@ -5,10 +5,10 @@
 
 import { store } from '../../../store.svelte';
 import type { Definition } from '../../../../modeling';
+import { getActions } from '../../app-actions';
 import { PALETTE_DND_MIME, type PaletteDragPayload } from '../panel-utils';
 
 export const BLOCKS_SECTION = 'Building blocks';
-const COLLAPSE_KEY = 'codeblocks.palette.collapsed.v1';
 
 // --- Collapse state ---------------------------------------------------------
 // Persisted so the palette keeps its shape across reloads. While a search is
@@ -16,24 +16,11 @@ const COLLAPSE_KEY = 'codeblocks.palette.collapsed.v1';
 // header; the stored state returns when the query is cleared.
 
 export function loadCollapsed(): Record<string, boolean> {
-  try {
-    const raw = localStorage.getItem(COLLAPSE_KEY);
-    const parsed: unknown = raw ? JSON.parse(raw) : null;
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return parsed as Record<string, boolean>;
-    }
-  } catch {
-    // Corrupt or unavailable storage — start fully expanded.
-  }
-  return {};
+  return getActions().loadPaletteCollapsed();
 }
 
 export function saveCollapsed(collapsed: Record<string, boolean>): void {
-  try {
-    localStorage.setItem(COLLAPSE_KEY, JSON.stringify(collapsed));
-  } catch {
-    // Quota/private-mode failures are non-fatal.
-  }
+  getActions().savePaletteCollapsed(collapsed);
 }
 
 // --- Sections ---------------------------------------------------------------

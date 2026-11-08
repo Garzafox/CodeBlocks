@@ -2,8 +2,9 @@
  * Shared contracts. Compilation and Execution implement exactly these shapes.
  * Modeling publishes them, so that Compilation, Execution and Editor share one
  * set of types without depending on each other (see ADR 0003).
+ * The service ports in this file are implemented by adapters (see ADR 0005).
  * This file holds types only. Keep it free of code and free of imports
- * apart from ./types.
+ * apart from ./types, ./result and ./errors.
  */
 
 import type {
@@ -14,6 +15,8 @@ import type {
   PortId,
   Project,
 } from './types';
+import type { ExportError } from './errors';
+import type { Result } from './result';
 
 // ---------------------------------------------------------------------------
 // Codegen
@@ -254,4 +257,13 @@ export interface RunHistory {
   get(id: string): Promise<RunRecord | undefined>;
   setPinned(id: string, pinned: boolean): Promise<void>;
   remove(id: string): Promise<void>;
+}
+
+// ---------------------------------------------------------------------------
+// Export
+// ---------------------------------------------------------------------------
+
+export interface ProjectExporter {
+  /** Packs the generated files and the project JSON into a runnable zip. */
+  exportZip(files: GeneratedFile[], projectJson: string): Result<Blob, ExportError>;
 }

@@ -1,5 +1,5 @@
 /**
- * Type service — the real TypeScript compiler running over the generated
+ * `TscTypeService` — the real TypeScript compiler running over the generated
  * display files, entirely in memory. Implements `TypeService` from
  * modeling/contracts:
  *
@@ -22,7 +22,7 @@ import type {
   TypecheckResult,
   TypeService,
 } from '../../modeling';
-import { loadLibFiles } from './libs';
+import { loadLibFiles } from './tsc-libs';
 
 const ENV_PATH = '/env.d.ts';
 
@@ -265,19 +265,26 @@ function displayPortType(checker: ts.TypeChecker, type: ts.Type): string {
   return checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation);
 }
 
-// --- Public factory --------------------------------------------------------
+// --- Adapter ---------------------------------------------------------------
 
-export function createTypeService(): TypeService {
-  const primary = new Checker();
-  let scratch: Checker | null = null;
-  return {
-    update: (files, spans) => primary.run(files, spans),
-    checkCandidate: (files, spans, candidateEdgeId) => {
-      scratch ??= new Checker();
-      const result = scratch.run(files, spans);
-      return result.edgeErrors[candidateEdgeId]?.[0] ?? null;
-    },
-  };
+/** The `TypeService` adapter. It uses the real TypeScript language service. */
+export class TscTypeService implements TypeService {
+  private readonly primary = new Checker();
+  private scratch: Checker | null = null;
+
+  update(files: GeneratedFile[], spans: SpanMap): TypecheckResult {
+    return this.primary.run(files, spans);
+  }
+
+  checkCandidate(
+    files: GeneratedFile[],
+    spans: SpanMap,
+    candidateEdgeId: string,
+  ): string | null {
+    this.scratch ??= new Checker();
+    const result = this.scratch.run(files, spans);
+    return result.edgeErrors[candidateEdgeId]?.[0] ?? null;
+  }
 }
 
 type EdgeSpansByPath = ReturnType<typeof groupEdgeSpans>;

@@ -17,12 +17,12 @@ Other contexts import only this file.
 | Context | Folder | Responsibility | Public `index.ts` exports |
 |---|---|---|---|
 | Modeling | `src/modeling` | Project, definitions, bodies, graph rules, shared contracts | Types, contracts, ids, ports, graph rules, seed and example projects, serialization |
-| Compilation | `src/compilation` | Graph to TypeScript, types for ports and edges, zip export | `codegen`, `createTypeService`, `exportProjectZip`, `downloadBlob` |
-| Execution | `src/execution` | Run, trace, run history | `execute`, `createRunHistory` |
+| Compilation | `src/compilation` | Graph to TypeScript, types for ports and edges, zip export | `codegen` |
+| Execution | `src/execution` | Run, trace, run history | limits (ADR 0005 moved the implementations to `adapters/`) |
 | Library | `src/library` | Built-in definitions | `libraryDefinitions`, `libraryById` |
 | Editor | `src/editor` | Canvas, panels, replay, store, orchestrator | `AppShell`, `initOrchestrator` |
 
-The root files `src/App.svelte` and `src/main.ts` import only the Editor.
+The root file `src/main.ts` imports only the Editor and the `adapters/index.ts` files (ADR 0005).
 
 ### Allowed dependencies
 
@@ -46,8 +46,8 @@ The root files `src/App.svelte` and `src/main.ts` import only the Editor.
 - **The shared contracts stay in Modeling** (`src/modeling/contracts.ts`). They are types only.
   A run record holds generated files and a span map. This is a Compilation output stored by Execution.
   Execution cannot import Compilation, so both contexts take the types from Modeling.
-- **`AppActions` moves to the Editor** (`src/editor/app-actions.ts`). It holds code (a registry), not only types.
-- **`vfs.ts` is part of Compilation.** It packs generated files into a zip.
+- **`AppActions` moves to the Editor** (`src/editor/ui/app-actions.ts`). It holds code (a registry), not only types.
+- **The zip export is part of Compilation.** It packs generated files into a zip (`adapters/fflate-project-exporter.ts`).
 - **Test files may import the Library** as test data. The rules ignore `*.test.ts` files for the "Modeling only" check.
   Test code is not shipped.
 - **`"sideEffects"` in `package.json`.** The Modeling `index.ts` re-exports modules that import the TypeScript compiler.

@@ -15,8 +15,8 @@ import {
   type Project,
   fibonacciProject,
 } from '../../modeling';
-import { createTypeService } from './index';
-import { loadLibFilesFromDisk } from './libs';
+import { TscTypeService } from './tsc-type-service';
+import { loadLibFilesFromDisk } from './tsc-libs';
 import { generate } from '../codegen';
 import { libraryDefinitions } from '../../library';
 
@@ -388,7 +388,7 @@ const OPTS = { timeout: 60_000 };
 
 describe('typecheck service', () => {
   it('seed project typechecks clean and reports port types', OPTS, () => {
-    const svc = createTypeService();
+    const svc = new TscTypeService();
     const { files, spans } = seedFixture();
     const r = svc.update(files, spans);
 
@@ -415,7 +415,7 @@ describe('typecheck service', () => {
   });
 
   it('number connected to string produces a real tsc error on the edge', OPTS, () => {
-    const svc = createTypeService();
+    const svc = new TscTypeService();
     const { files, spans } = shoutFixture('42');
     const r = svc.update(files, spans);
 
@@ -430,7 +430,7 @@ describe('typecheck service', () => {
   });
 
   it('select lazy branches report the thunk return type, not () => T', OPTS, () => {
-    const svc = createTypeService();
+    const svc = new TscTypeService();
     const { files, spans } = selectFixture();
     const r = svc.update(files, spans);
 
@@ -443,7 +443,7 @@ describe('typecheck service', () => {
   });
 
   it('errors off any edge land in defErrors for the right definition', OPTS, () => {
-    const svc = createTypeService();
+    const svc = new TscTypeService();
     const { files, spans } = unconnectedFixture();
     const r = svc.update(files, spans);
 
@@ -461,7 +461,7 @@ describe('typecheck service', () => {
     'async entry + env surface (setTimeout/fetch/console) typechecks clean',
     OPTS,
     () => {
-      const svc = createTypeService();
+      const svc = new TscTypeService();
       const { files, spans } = asyncFixture();
       const r = svc.update(files, spans);
 
@@ -476,7 +476,7 @@ describe('typecheck service', () => {
   );
 
   it('checkCandidate: invalid → message, valid → null, update state intact', OPTS, () => {
-    const svc = createTypeService();
+    const svc = new TscTypeService();
     const seed = seedFixture();
     const first = svc.update(seed.files, seed.spans);
     expect(first.edgeErrors).toEqual({});
@@ -496,7 +496,7 @@ describe('typecheck service', () => {
   });
 
   it('incremental updates: an edit fixes the error on the next update', OPTS, () => {
-    const svc = createTypeService();
+    const svc = new TscTypeService();
     const broken = shoutFixture('42');
     const r1 = svc.update(broken.files, broken.spans);
     expect(r1.edgeErrors['e_bad']).toHaveLength(1);
@@ -529,7 +529,7 @@ describe('recursive definitions', () => {
 
   it('fibonacci typechecks clean and infers number end to end', OPTS, () => {
     const gen = generateFor(fibonacciProject());
-    const r = createTypeService().update(gen.files, gen.spans);
+    const r = new TscTypeService().update(gen.files, gen.spans);
 
     expect(allDiagnostics(r.fileDiagnostics)).toEqual([]);
     expect(r.defErrors).toEqual({});
@@ -676,7 +676,7 @@ describe('recursive definitions', () => {
 
   it('reports TS7023 when a self-returning recursion has no return type', OPTS, () => {
     const gen = generateFor(countdownProject());
-    const r = createTypeService().update(gen.files, gen.spans);
+    const r = new TscTypeService().update(gen.files, gen.spans);
     expect(r.defErrors['def_cd']?.join(' ')).toContain('implicitly has return type');
   });
 
@@ -685,7 +685,7 @@ describe('recursive definitions', () => {
     expect(
       gen.files.find((f) => f.path === 'definitions/countdown.ts')?.content,
     ).toContain('export function countdown(n: number): number {');
-    const r = createTypeService().update(gen.files, gen.spans);
+    const r = new TscTypeService().update(gen.files, gen.spans);
     expect(allDiagnostics(r.fileDiagnostics)).toEqual([]);
     expect(r.defErrors).toEqual({});
     expect(r.portTypes['def_cd:n_rec:out']).toBe('number');

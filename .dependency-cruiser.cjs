@@ -28,6 +28,51 @@ module.exports = {
       to: { path: '^node_modules/(svelte|@xyflow/svelte)/' },
     },
     // -----------------------------------------------------------------------
+    // Ports and adapters (ADR 0005).
+    // To add a new external SDK (for example stripe, resend or posthog-js):
+    // 1. Add the package name to `infrastructure-only-in-adapters` below.
+    // 2. Add the same name to `infrastructurePackages` in eslint.config.js.
+    // 3. Write the adapter in an adapters/ folder, and create it in src/main.ts.
+    // -----------------------------------------------------------------------
+    {
+      name: 'infrastructure-only-in-adapters',
+      severity: 'error',
+      comment:
+        'Only an adapters/ folder imports typescript or fflate. Test files may import them to check results.',
+      from: { path: '^src/', pathNot: ['/adapters/', '\\.test\\.ts$'] },
+      to: { path: '^node_modules/(typescript|fflate)/' },
+    },
+    {
+      name: 'ui-libraries-only-in-editor',
+      severity: 'error',
+      comment: 'Only the Editor imports svelte, @xyflow/svelte or shiki.',
+      from: { path: '^src/', pathNot: '^src/editor/' },
+      to: { path: '^node_modules/(svelte|@xyflow/svelte|shiki)/' },
+    },
+    {
+      name: 'adapters-only-from-composition-root',
+      severity: 'error',
+      comment:
+        'Only src/main.ts creates adapters. Another file may import an adapters/ folder only for a test. src/modeling/ports.ts is the one named exception (ADR 0005).',
+      from: {
+        path: '^src/',
+        pathNot: [
+          '^src/main\\.ts$',
+          '\\.test\\.ts$',
+          '^src/[^/]+/adapters/',
+          '^src/modeling/ports\\.ts$',
+        ],
+      },
+      to: { path: '^src/[^/]+/adapters/' },
+    },
+    {
+      name: 'adapters-do-not-use-other-adapters',
+      severity: 'error',
+      comment: 'An adapter does not import the adapters of another context.',
+      from: { path: '^src/([^/]+)/adapters/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^src/[^/]+/adapters/', pathNot: '^src/$1/adapters/' },
+    },
+    // -----------------------------------------------------------------------
     // Bounded contexts (ADR 0003).
     // Compilation, Execution and Library depend on Modeling only.
     // Editor depends on all the other contexts. No other dependency is allowed.
@@ -71,37 +116,57 @@ module.exports = {
     {
       name: 'public-index-only-modeling',
       severity: 'error',
-      comment: 'Other code imports Modeling only through src/modeling/index.ts.',
+      comment:
+        'Other code imports Modeling only through src/modeling/index.ts. The composition root also imports src/modeling/adapters/index.ts.',
       from: { path: '^src/', pathNot: '^src/modeling/' },
-      to: { path: '^src/modeling/', pathNot: '^src/modeling/index\\.ts$' },
+      to: {
+        path: '^src/modeling/',
+        pathNot: '^src/modeling/(index|adapters/index)\\.ts$',
+      },
     },
     {
       name: 'public-index-only-compilation',
       severity: 'error',
-      comment: 'Other code imports Compilation only through src/compilation/index.ts.',
+      comment:
+        'Other code imports Compilation only through src/compilation/index.ts. The composition root also imports src/compilation/adapters/index.ts.',
       from: { path: '^src/', pathNot: '^src/compilation/' },
-      to: { path: '^src/compilation/', pathNot: '^src/compilation/index\\.ts$' },
+      to: {
+        path: '^src/compilation/',
+        pathNot: '^src/compilation/(index|adapters/index)\\.ts$',
+      },
     },
     {
       name: 'public-index-only-execution',
       severity: 'error',
-      comment: 'Other code imports Execution only through src/execution/index.ts.',
+      comment:
+        'Other code imports Execution only through src/execution/index.ts. The composition root also imports src/execution/adapters/index.ts.',
       from: { path: '^src/', pathNot: '^src/execution/' },
-      to: { path: '^src/execution/', pathNot: '^src/execution/index\\.ts$' },
+      to: {
+        path: '^src/execution/',
+        pathNot: '^src/execution/(index|adapters/index)\\.ts$',
+      },
     },
     {
       name: 'public-index-only-library',
       severity: 'error',
-      comment: 'Other code imports Library only through src/library/index.ts.',
+      comment:
+        'Other code imports Library only through src/library/index.ts. The composition root also imports src/library/adapters/index.ts.',
       from: { path: '^src/', pathNot: '^src/library/' },
-      to: { path: '^src/library/', pathNot: '^src/library/index\\.ts$' },
+      to: {
+        path: '^src/library/',
+        pathNot: '^src/library/(index|adapters/index)\\.ts$',
+      },
     },
     {
       name: 'public-index-only-editor',
       severity: 'error',
-      comment: 'Other code imports Editor only through src/editor/index.ts.',
+      comment:
+        'Other code imports Editor only through src/editor/index.ts. The composition root also imports src/editor/adapters/index.ts.',
       from: { path: '^src/', pathNot: '^src/editor/' },
-      to: { path: '^src/editor/', pathNot: '^src/editor/index\\.ts$' },
+      to: {
+        path: '^src/editor/',
+        pathNot: '^src/editor/(index|adapters/index)\\.ts$',
+      },
     },
   ],
   options: {

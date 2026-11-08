@@ -40,12 +40,14 @@ npm run build    # production build
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The words of the domain
 are in [GLOSSARY.md](GLOSSARY.md). Each folder is one bounded context with one
-public `index.ts` (see [ADR 0003](docs/adr/0003-bounded-contexts.md)):
+public `index.ts` (see [ADR 0003](docs/adr/0003-bounded-contexts.md)).
+Infrastructure is behind service ports and `adapters/` folders
+(see [ADR 0005](docs/adr/0005-ports-and-adapters.md)):
 
 ```
 src/modeling     — Modeling: project, definitions, bodies, graph rules, contracts
-src/compilation  — Compilation: codegen (graph → TS), typecheck (embedded tsc), vfs
-src/execution    — Execution: runtime (Web Worker + tracing), history (IndexedDB)
+src/compilation  — Compilation: codegen (graph → TS), adapters (embedded tsc, zip export)
+src/execution    — Execution: tracing, limits; adapters (Web Worker, IndexedDB)
 src/library      — Library: built-in node definitions (the everyday vocabulary)
 src/editor       — Editor: store (Svelte 5 runes), orchestrator, canvas, panels, replay
 ```

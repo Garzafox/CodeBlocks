@@ -1,5 +1,5 @@
 /**
- * Run history — implements `RunHistory` from modeling/contracts on top of vanilla
+ * `IndexedDbRunHistory` — implements `RunHistory` from modeling/contracts on top of vanilla
  * IndexedDB (DB `codeblocks`, store `runs` keyed by `id`, index on
  * `startedAt`). No external deps; small promisified helpers over the event
  * API. `save` evicts the oldest UNPINNED runs once the store holds more than
@@ -7,13 +7,12 @@
  */
 
 import type { RunHistory, RunRecord, RunSummary } from '../../modeling';
+import { MAX_RUNS } from '../limits';
 
 const DB_NAME = 'codeblocks';
 const DB_VERSION = 1;
 const STORE = 'runs';
 const STARTED_AT_INDEX = 'startedAt';
-/** Cap on stored runs; pinned runs are never evicted (and may exceed it). */
-export const MAX_RUNS = 20;
 
 // --- promisified helpers ----------------------------------------------------
 
@@ -97,53 +96,55 @@ function deleteOldestUnpinned(store: IDBObjectStore, excess: number): Promise<vo
   });
 }
 
-// --- factory ----------------------------------------------------------------
+// --- adapter ----------------------------------------------------------------
 
-export function createRunHistory(): RunHistory {
-  let dbPromise: Promise<IDBDatabase> | null = null;
-  const db = (): Promise<IDBDatabase> => (dbPromise ??= openDb());
+/** The `RunHistory` adapter. It uses IndexedDB. */
+export class IndexedDbRunHistory implements RunHistory {
+  private dbPromise: Promise<IDBDatabase> | null = null;
 
-  return {
-    async save(run: RunRecord): Promise<void> {
-      const tx = (await db()).transaction(STORE, 'readwrite');
-      const store = tx.objectStore(STORE);
+  private db(): Promise<IDBDatabase> {
+    return (this.dbPromise ??= openDb());
+  }
+
+  async save(run: RunRecord): Promise<void> {
+    const tx = (await this.db()).transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    store.put(run);
+    const total = await request(store.count());
+    const excess = total - MAX_RUNS;
+    if (excess > 0) await deleteOldestUnpinned(store, excess);
+    await complete(tx);
+  }
+
+  async list(): Promise<RunSummary[]> {
+    const tx = (await this.db()).transaction(STORE, 'readonly');
+    const runs = (await request(
+      tx.objectStore(STORE).index(STARTED_AT_INDEX).getAll(),
+    )) as RunRecord[];
+    // The index yields ascending startedAt; newest first for the UI.
+    runs.reverse();
+    return runs.map(toSummary);
+  }
+
+  async get(id: string): Promise<RunRecord | undefined> {
+    const tx = (await this.db()).transaction(STORE, 'readonly');
+    return (await request(tx.objectStore(STORE).get(id))) as RunRecord | undefined;
+  }
+
+  async setPinned(id: string, pinned: boolean): Promise<void> {
+    const tx = (await this.db()).transaction(STORE, 'readwrite');
+    const store = tx.objectStore(STORE);
+    const run = (await request(store.get(id))) as RunRecord | undefined;
+    if (run) {
+      run.pinned = pinned;
       store.put(run);
-      const total = await request(store.count());
-      const excess = total - MAX_RUNS;
-      if (excess > 0) await deleteOldestUnpinned(store, excess);
-      await complete(tx);
-    },
+    }
+    await complete(tx);
+  }
 
-    async list(): Promise<RunSummary[]> {
-      const tx = (await db()).transaction(STORE, 'readonly');
-      const runs = (await request(
-        tx.objectStore(STORE).index(STARTED_AT_INDEX).getAll(),
-      )) as RunRecord[];
-      // The index yields ascending startedAt; newest first for the UI.
-      runs.reverse();
-      return runs.map(toSummary);
-    },
-
-    async get(id: string): Promise<RunRecord | undefined> {
-      const tx = (await db()).transaction(STORE, 'readonly');
-      return (await request(tx.objectStore(STORE).get(id))) as RunRecord | undefined;
-    },
-
-    async setPinned(id: string, pinned: boolean): Promise<void> {
-      const tx = (await db()).transaction(STORE, 'readwrite');
-      const store = tx.objectStore(STORE);
-      const run = (await request(store.get(id))) as RunRecord | undefined;
-      if (run) {
-        run.pinned = pinned;
-        store.put(run);
-      }
-      await complete(tx);
-    },
-
-    async remove(id: string): Promise<void> {
-      const tx = (await db()).transaction(STORE, 'readwrite');
-      tx.objectStore(STORE).delete(id);
-      await complete(tx);
-    },
-  };
+  async remove(id: string): Promise<void> {
+    const tx = (await this.db()).transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).delete(id);
+    await complete(tx);
+  }
 }

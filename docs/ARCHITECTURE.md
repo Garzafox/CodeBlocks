@@ -165,7 +165,7 @@ propagation (graph calling `lib.delay` becomes async + awaited + entry
 async), unconnected input → `undefined` + problem, deterministic output, span
 correctness (slice the file content with a span and assert the text).
 
-## Typecheck (`src/compilation/typecheck/`) — implements `TypeService`
+## Typecheck (`src/compilation/adapters/tsc-type-service.ts`) — `TscTypeService` implements `TypeService`
 
 The real `typescript` package, in the main thread, via `ts.createLanguageService`
 with an in-memory `LanguageServiceHost` (script snapshots keyed by the
@@ -212,7 +212,10 @@ behind a small provider interface with a node fallback (read from
 `node_modules/typescript/lib` via `fs`) selected when `import.meta.glob` is
 not usable. Keep the Vite path the default for the browser build.
 
-## Runtime (`src/execution/runtime/`) — implements `Runtime`
+## Runtime (`src/execution/adapters/worker-runtime.ts`) — `WorkerRuntime` implements `Runtime`
+
+The pure parts (`trace-runtime.ts`, `snapshot.ts`) are in `src/execution/runtime/`.
+The worker entry and the protocol are in `src/execution/adapters/`.
 
 - `execute(opts)` spins a **dedicated module Worker** (Vite:
   `new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })`).
@@ -256,7 +259,7 @@ sinks; assert event shapes, callPath derivation for nested/HOF calls, caps).
 Worker integration is exercised in-browser later; keep `worker.ts` thin over
 the pure modules.
 
-## History (`src/execution/history/`) — implements `RunHistory`
+## History (`src/execution/adapters/indexeddb-run-history.ts`) — `IndexedDbRunHistory` implements `RunHistory`
 
 IndexedDB, DB `codeblocks`, store `runs` keyed by `id`, index on
 `startedAt`. Vanilla `indexedDB` API wrapped in small promisified helpers
@@ -267,9 +270,9 @@ Also export `estimateSize(run)` (rough JSON length) for the UI. Tests with
 save/list ordering (newest first), eviction respects pins, get/setPinned/
 remove round-trips.
 
-## VFS + export (`src/compilation/vfs.ts`)
+## Export (`src/compilation/adapters/fflate-project-exporter.ts`) — `FflateProjectExporter` implements `ProjectExporter`
 
-`exportProjectZip(files: GeneratedFile[], projectJson: string): Blob` using
+`exportZip(files: GeneratedFile[], projectJson: string): Result<Blob, ExportError>` using
 `fflate` (`zipSync`); include `project.codeblocks.json` (serialized project),
 generated files under `src/`, and a small README.md + package.json +
 tsconfig.json so the exported zip is a runnable `tsx src/main.ts` package.
@@ -278,7 +281,7 @@ Trigger download via an object URL (`download.ts` helper, DOM side).
 ## UI (all under `src/editor/ui/`) — Svelte 5 runes + @xyflow/svelte v1
 
 Read `src/editor/store.svelte.ts` (`store`), `src/modeling/contracts.ts`,
-`src/editor/app-actions.ts` (`getActions()`), `src/modeling/ports.ts`, and
+`src/editor/ui/app-actions.ts` (`getActions()`), `src/modeling/ports.ts`, and
 `src/theme.css` tokens. UI never imports Compilation or Execution — access
 goes through `store` state and
 `getActions()`. Use the context7 docs MCP for exact @xyflow/svelte v1 API
@@ -384,8 +387,9 @@ style glyphs via inline SVG paths.
 (debounced 150ms) → codegen → typecheck → store updates + localStorage
 persist; implements AppActions (run pipeline: codegen → transpile →
 execute → stream events into store.debug/logs → save RunRecord → refresh
-summaries; replay: history.get → ReplayController). `App.svelte` composes
-AppShell.
+summaries; replay: history.get → ReplayController). `src/editor/App.svelte` composes
+AppShell. `src/main.ts` is the composition root: it creates the adapters
+(ADR 0005) and calls `mountEditor`.
 
 ## File ownership (parallel agents — stay in your lane)
 
@@ -397,15 +401,15 @@ contracts in `modeling/contracts.ts` stable and update this document with them.
 
 - modeling/* — the shared model; change it deliberately, and update this doc
 - compilation/codegen/* — Agent A
-- compilation/typecheck/* — Agent B
-- execution/runtime/* — Agent C
-- execution/history/*, compilation/vfs.ts — Agent D
+- compilation/adapters/tsc-* — Agent B
+- execution/runtime/*, execution/adapters/worker-* — Agent C
+- execution/adapters/indexeddb-*, compilation/adapters/fflate-* — Agent D
 - library/index.ts — Agent E (extend the existing starter set; keep existing
   ids/signatures EXACTLY as-is; seed.ts depends on them)
 - editor/ui/canvas/* — Agent F
 - editor/ui/panels/* — Agent G
 - editor/ui/chrome/*, editor/ui/replay/* — Agent H
-- App.svelte, editor/orchestrator, main.ts — integrator
+- editor/App.svelte, editor/orchestrator, main.ts — integrator
 
 Shared conventions: TS strict; no new npm deps; vitest for engine tests
 (`*.test.ts` next to sources); keep public APIs exactly as in contracts.ts.

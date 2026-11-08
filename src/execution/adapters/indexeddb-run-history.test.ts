@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto';
 import { IDBFactory } from 'fake-indexeddb';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Project, RunHistory, RunRecord } from '../../modeling';
-import { createRunHistory, estimateSize, MAX_RUNS } from './index';
+import { IndexedDbRunHistory, estimateSize } from './indexeddb-run-history';
+import { MAX_RUNS } from '../limits';
 
 function stubProject(): Project {
   return {
@@ -46,13 +47,13 @@ function makeRun(id: string, startedAt: number, pinned = false): RunRecord {
   };
 }
 
-describe('createRunHistory', () => {
+describe('IndexedDbRunHistory', () => {
   let history: RunHistory;
 
   beforeEach(() => {
     // Fresh database per test.
     globalThis.indexedDB = new IDBFactory() as unknown as typeof globalThis.indexedDB;
-    history = createRunHistory();
+    history = new IndexedDbRunHistory();
   });
 
   it('lists saved runs newest first', async () => {

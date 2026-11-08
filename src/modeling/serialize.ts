@@ -1,14 +1,11 @@
 /**
- * Project (de)serialization + localStorage persistence. Run history lives in
- * IndexedDB (execution/history); the project itself is small JSON.
+ * Project (de)serialization. The storage adapters save and load the text.
  */
 
 import { fail, type DomainError } from './errors';
 import { validateProject } from './invariants';
 import type { Result } from './result';
 import type { Project } from './types';
-
-const STORAGE_KEY = 'codeblocks.project.v1';
 
 export function serializeProject(project: Project): string {
   return JSON.stringify({ version: 1, project }, null, 2);
@@ -54,23 +51,4 @@ export function deserializeProject(json: string): Result<Project, DomainError> {
     return fail('invalid-project', 'The JSON does not have the shape of a project.');
   }
   return validateProject(project);
-}
-
-export function saveToLocalStorage(project: Project): void {
-  try {
-    localStorage.setItem(STORAGE_KEY, serializeProject(project));
-  } catch {
-    // Quota/private-mode failures are non-fatal.
-  }
-}
-
-export function loadFromLocalStorage(): Project | null {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const result = deserializeProject(raw);
-    return result.ok ? result.value : null;
-  } catch {
-    return null;
-  }
 }
