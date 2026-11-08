@@ -20,125 +20,161 @@ import type { RunMessage, WorkerMessage } from './protocol';
 const DEFAULT_TIMEOUT_MS = 10_000;
 const DEFAULT_MAX_EVENTS = 10_000;
 
-export function execute(opts: ExecuteOptions): RunHandle {
-  const timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
-  const maxEvents = opts.maxEvents ?? DEFAULT_MAX_EVENTS;
-  const startedAt = performance.now();
+function errorText(err: unknown): string {
+  return err instanceof Error ? err.message : String(err);
+}
 
-  let resolveDone!: (outcome: RunOutcome) => void;
-  const done = new Promise<RunOutcome>((resolve) => {
-    resolveDone = resolve;
-  });
+function transpileBundle(bundleTs: string): string {
+  return ts.transpileModule(bundleTs, {
+    compilerOptions: {
+      target: ts.ScriptTarget.ES2022,
+      module: ts.ModuleKind.ESNext,
+    },
+  }).outputText;
+}
 
-  let settled = false;
-  let truncated = false;
-  let worker: Worker | null = null;
-  let timer: ReturnType<typeof setTimeout> | undefined;
+/** One run: owns the worker, the timer and the outcome promise. */
+class RunSession {
+  readonly done: Promise<RunOutcome>;
+  private resolveDone!: (outcome: RunOutcome) => void;
+  private settled = false;
+  private truncated = false;
+  private worker: Worker | null = null;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+  private readonly startedAt = performance.now();
+  private readonly timeoutMs: number;
+  private readonly maxEvents: number;
 
-  const elapsed = (): number => performance.now() - startedAt;
+  constructor(private readonly opts: ExecuteOptions) {
+    this.timeoutMs = opts.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+    this.maxEvents = opts.maxEvents ?? DEFAULT_MAX_EVENTS;
+    this.done = new Promise<RunOutcome>((resolve) => {
+      this.resolveDone = resolve;
+    });
+  }
 
-  const finish = (outcome: RunOutcome): void => {
-    if (settled) return;
-    settled = true;
-    if (timer !== undefined) clearTimeout(timer);
-    if (worker) {
-      worker.terminate();
-      worker = null;
+  handle(): RunHandle {
+    return { cancel: () => this.cancel(), done: this.done };
+  }
+
+  private elapsed(): number {
+    return performance.now() - this.startedAt;
+  }
+
+  private finish(outcome: RunOutcome): void {
+    if (this.settled) return;
+    this.settled = true;
+    if (this.timer !== undefined) clearTimeout(this.timer);
+    if (this.worker) {
+      this.worker.terminate();
+      this.worker = null;
     }
-    resolveDone(outcome);
-  };
+    this.resolveDone(outcome);
+  }
 
-  const cancel = (): void => {
-    finish({ status: 'cancelled', durationMs: elapsed(), truncated });
-  };
+  private cancel(): void {
+    this.finish({
+      status: 'cancelled',
+      durationMs: this.elapsed(),
+      truncated: this.truncated,
+    });
+  }
 
-  const failNow = (error: string): RunHandle => {
+  private failNow(error: string): RunHandle {
     // Resolve asynchronously so callers can attach handlers first.
     queueMicrotask(() =>
-      finish({ status: 'error', error, durationMs: elapsed(), truncated }),
+      this.finish({
+        status: 'error',
+        error,
+        durationMs: this.elapsed(),
+        truncated: this.truncated,
+      }),
     );
-    return { cancel, done };
-  };
-
-  let js: string;
-  try {
-    js = ts.transpileModule(opts.bundleTs, {
-      compilerOptions: {
-        target: ts.ScriptTarget.ES2022,
-        module: ts.ModuleKind.ESNext,
-      },
-    }).outputText;
-  } catch (err) {
-    return failNow(err instanceof Error ? err.message : String(err));
+    return this.handle();
   }
 
-  try {
-    worker = new Worker(new URL('./worker.ts', import.meta.url), {
-      type: 'module',
-    });
-  } catch (err) {
-    return failNow(err instanceof Error ? err.message : String(err));
-  }
-
-  worker.onmessage = (e: MessageEvent<WorkerMessage>) => {
-    const msg = e.data;
-    if (!msg || settled) return;
+  private onMessage(msg: WorkerMessage | undefined): void {
+    if (!msg || this.settled) return;
     switch (msg.type) {
       case 'events':
-        truncated = truncated || msg.truncated;
+        this.truncated = this.truncated || msg.truncated;
         try {
-          opts.onEvent(msg.events);
+          this.opts.onEvent(msg.events);
         } catch {
           // A faulty listener must not kill the run.
         }
         break;
       case 'done':
-        finish({
+        this.finish({
           status: 'ok',
           result: msg.result,
           durationMs: msg.durationMs,
-          truncated: truncated || msg.truncated,
+          truncated: this.truncated || msg.truncated,
         });
         break;
       case 'error':
-        finish({
+        this.finish({
           status: 'error',
           error: msg.error,
           durationMs: msg.durationMs,
-          truncated: truncated || msg.truncated,
+          truncated: this.truncated || msg.truncated,
         });
         break;
     }
-  };
+  }
 
-  worker.onerror = (e: ErrorEvent) => {
-    finish({
-      status: 'error',
-      error: e.message || 'Worker failed',
-      durationMs: elapsed(),
-      truncated,
-    });
-  };
+  start(): RunHandle {
+    let js: string;
+    try {
+      js = transpileBundle(this.opts.bundleTs);
+    } catch (err) {
+      return this.failNow(errorText(err));
+    }
 
-  const runMessage: RunMessage = {
-    type: 'run',
-    js,
-    entryIsAsync: opts.entryIsAsync,
-    maxEvents,
-    timeoutMs,
-  };
-  worker.postMessage(runMessage);
+    let worker: Worker;
+    try {
+      worker = new Worker(new URL('./worker.ts', import.meta.url), {
+        type: 'module',
+      });
+    } catch (err) {
+      return this.failNow(errorText(err));
+    }
+    this.worker = worker;
 
-  timer = setTimeout(() => {
-    finish({
-      status: 'timeout',
-      error: `Timed out after ${timeoutMs}ms`,
-      durationMs: elapsed(),
-      truncated,
-    });
-  }, timeoutMs);
+    worker.onmessage = (e: MessageEvent<WorkerMessage>) => this.onMessage(e.data);
+    worker.onerror = (e: ErrorEvent) => {
+      this.finish({
+        status: 'error',
+        error: e.message || 'Worker failed',
+        durationMs: this.elapsed(),
+        truncated: this.truncated,
+      });
+    };
 
-  return { cancel, done };
+    const runMessage: RunMessage = {
+      type: 'run',
+      js,
+      entryIsAsync: this.opts.entryIsAsync,
+      maxEvents: this.maxEvents,
+      timeoutMs: this.timeoutMs,
+    };
+    worker.postMessage(runMessage);
+
+    this.timer = setTimeout(() => {
+      this.finish({
+        status: 'timeout',
+        error: `Timed out after ${this.timeoutMs}ms`,
+        durationMs: this.elapsed(),
+        truncated: this.truncated,
+      });
+    }, this.timeoutMs);
+
+    return this.handle();
+  }
+}
+
+export function execute(opts: ExecuteOptions): RunHandle {
+  return new RunSession(opts).start();
 }
 
 /** @public Contract entry point. The app calls `execute` directly. */
