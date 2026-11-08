@@ -131,11 +131,14 @@ module model {
   // ---------------------------------------------------------------------------
 
   // Add a definition. The id is fresh. The name is unique in the project.
-  // A new definition has an empty body.
+  // A new graph definition has one input node (id 0) and one output node (id 1), and no edge.
+  // This is what the editor does. A new code definition has an empty body.
   action addDefinition(d: int, name: str, isGraph: bool): bool = all {
     not(defs.keys().contains(d)),
     defs.keys().forall(k => defs.get(k).name != name),
-    defs' = defs.put(d, { name: name, isGraph: isGraph, body: { nodes: Map(), edges: Set() } }),
+    defs' = defs.put(d, { name: name, isGraph: isGraph, body: {
+      nodes: if (isGraph) Map(0 -> "input", 1 -> "output") else Map(),
+      edges: Set() } }),
   }
 
   // ---------------------------------------------------------------------------
