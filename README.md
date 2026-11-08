@@ -36,12 +36,14 @@ npm run build    # production build
 
 ## Architecture
 
-See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). In short:
+See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The words of the domain
+are in [GLOSSARY.md](GLOSSARY.md). Each folder is one bounded context with one
+public `index.ts` (see [ADR 0003](docs/adr/0003-bounded-contexts.md)):
 
 ```
-src/core      — graph model, ports, store (Svelte 5 runes), contracts
-src/engine    — codegen (graph → TS), typecheck (embedded tsc),
-                runtime (Web Worker + tracing), history (IndexedDB), vfs
-src/library   — built-in node definitions (the everyday vocabulary)
-src/ui        — canvas (@xyflow/svelte), panels, chrome, replay
+src/modeling     — Modeling: project, definitions, bodies, graph rules, contracts
+src/compilation  — Compilation: codegen (graph → TS), typecheck (embedded tsc), vfs
+src/execution    — Execution: runtime (Web Worker + tracing), history (IndexedDB)
+src/library      — Library: built-in node definitions (the everyday vocabulary)
+src/editor       — Editor: store (Svelte 5 runes), orchestrator, canvas, panels, replay
 ```

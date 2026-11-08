@@ -4,7 +4,7 @@ A visual dataflow programming tool: typed dataflow graphs on an infinite
 canvas compile one-way to TS files and run in a sandboxed Web Worker. The
 graph is the source of truth; generated code is a read-only artifact.
 
-Read `src/core/types.ts` and `src/core/contracts.ts` first — they are the
+Read `GLOSSARY.md`, `src/modeling/types.ts` and `src/modeling/contracts.ts` first — they are the
 authoritative shared types. This document explains the semantics modules must
 implement. **Do not edit files outside your assigned directory** (see File
 Ownership at the bottom).
@@ -21,10 +21,25 @@ Ownership at the bottom).
   the store guarantees no node cycles. The *call* graph between definitions
   may cycle: a definition can call itself directly or through others
   (`isRecursive` in `graph-ops.ts`). See Recursion below.
-- Ports are derived, never stored: `src/core/ports.ts`.
+- Ports are derived, never stored: `src/modeling/ports.ts`.
 - All nodes have single output port `out`. Code def params = input port ids.
 
-## Codegen (`src/engine/codegen/`) — implements `Codegen` from contracts
+## Contexts
+
+The code has five bounded contexts. Each context is one folder with one public
+`index.ts`. Other contexts import only that file. ADR 0003 has the rules.
+
+| Context | Folder | Imports |
+|---|---|---|
+| Modeling | `src/modeling` | nothing |
+| Compilation | `src/compilation` | Modeling |
+| Execution | `src/execution` | Modeling |
+| Library | `src/library` | Modeling |
+| Editor | `src/editor` | all the other contexts |
+
+`.dependency-cruiser.cjs` enforces these rules. Test files may use the Library as test data.
+
+## Codegen (`src/compilation/codegen/`) — implements `Codegen` from contracts
 
 Generates deterministic TS from a project. Two artifacts from one IR walk:
 
@@ -143,14 +158,14 @@ For `input` nodes: `outPortPositions["<defId>:<nodeId>"]` → offset of the
 parameter name in the signature. For `output` nodes: `nodeSpans` → the
 return statement.
 
-Write vitest tests (`src/engine/codegen/*.test.ts`) covering: the seed
+Write vitest tests (`src/compilation/codegen/*.test.ts`) covering: the seed
 project end-to-end (snapshot the emitted main/double files), lazy select
 scoping (a node feeding only `then` is emitted inside the arrow), async
 propagation (graph calling `lib.delay` becomes async + awaited + entry
 async), unwired input → `undefined` + problem, deterministic output, span
 correctness (slice the file content with a span and assert the text).
 
-## Typecheck (`src/engine/typecheck/`) — implements `TypeService`
+## Typecheck (`src/compilation/typecheck/`) — implements `TypeService`
 
 The real `typescript` package, in the main thread, via `ts.createLanguageService`
 with an in-memory `LanguageServiceHost` (script snapshots keyed by the
@@ -197,7 +212,7 @@ behind a small provider interface with a node fallback (read from
 `node_modules/typescript/lib` via `fs`) selected when `import.meta.glob` is
 not usable. Keep the Vite path the default for the browser build.
 
-## Runtime (`src/engine/runtime/`) — implements `Runtime`
+## Runtime (`src/execution/runtime/`) — implements `Runtime`
 
 - `execute(opts)` spins a **dedicated module Worker** (Vite:
   `new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })`).
@@ -241,7 +256,7 @@ sinks; assert event shapes, callPath derivation for nested/HOF calls, caps).
 Worker integration is exercised in-browser later; keep `worker.ts` thin over
 the pure modules.
 
-## History (`src/engine/history/`) — implements `RunHistory`
+## History (`src/execution/history/`) — implements `RunHistory`
 
 IndexedDB, DB `codeblocks`, store `runs` keyed by `id`, index on
 `startedAt`. Vanilla `indexedDB` API wrapped in small promisified helpers
@@ -252,7 +267,7 @@ Also export `estimateSize(run)` (rough JSON length) for the UI. Tests with
 save/list ordering (newest first), eviction respects pins, get/setPinned/
 remove round-trips.
 
-## VFS + export (`src/engine/vfs.ts`)
+## VFS + export (`src/compilation/vfs.ts`)
 
 `exportProjectZip(files: GeneratedFile[], projectJson: string): Blob` using
 `fflate` (`zipSync`); include `project.codeblocks.json` (serialized project),
@@ -260,11 +275,12 @@ generated files under `src/`, and a small README.md + package.json +
 tsconfig.json so the exported zip is a runnable `tsx src/main.ts` package.
 Trigger download via an object URL (`download.ts` helper, DOM side).
 
-## UI (all under `src/ui/`) — Svelte 5 runes + @xyflow/svelte v1
+## UI (all under `src/editor/ui/`) — Svelte 5 runes + @xyflow/svelte v1
 
-Read `src/core/project.svelte.ts` (`store`), `src/core/contracts.ts`
-(`getActions()`), `src/core/ports.ts`, and `src/theme.css` tokens. UI never
-imports `src/engine/*` — engine access goes through `store` state and
+Read `src/editor/store.svelte.ts` (`store`), `src/modeling/contracts.ts`,
+`src/editor/app-actions.ts` (`getActions()`), `src/modeling/ports.ts`, and
+`src/theme.css` tokens. UI never imports Compilation or Execution — access
+goes through `store` state and
 `getActions()`. Use the context7 docs MCP for exact @xyflow/svelte v1 API
 (Svelte 5: `bind:nodes`/`bind:edges` with `$state.raw`, `nodeTypes` map,
 custom nodes with `<Handle>`, `useSvelteFlow` for viewport control).
@@ -334,7 +350,7 @@ blur, `--panel-radius`, `--panel-shadow`.
   recursion repeats one name (`main › fib › fib › …`) — that trail *is* the
   call stack; don't dedupe it.
 - `ui/chrome/Toolbar.svelte`: an *Examples* menu loads a `ProjectExample`
-  from `core/examples.ts` via `store.loadProject`. Replacing the project
+  from `modeling/examples.ts` via `store.loadProject`. Replacing the project
   discards unsaved work (it only lives in localStorage), so the pick turns
   into an inline confirm rather than firing straight away.
 - `ui/replay/ReplayController.ts` (class, no Svelte): drives playback of a
@@ -364,7 +380,7 @@ style glyphs via inline SVG paths.
 
 ## Integration (root files — integrator only)
 
-`src/orchestrator.svelte.ts` wires everything: watches `graphVersion`
+`src/editor/orchestrator.svelte.ts` wires everything: watches `graphVersion`
 (debounced 150ms) → codegen → typecheck → store updates + localStorage
 persist; implements AppActions (run pipeline: codegen → transpile →
 execute → stream events into store.debug/logs → save RunRecord → refresh
@@ -377,19 +393,19 @@ AppShell.
 agents. v1 shipped, so the lanes no longer bind — the map below is kept
 because it still describes which module owns what. Cross-cutting features
 (recursion was the first) legitimately touch several lanes at once; keep the
-contracts in `core/contracts.ts` stable and update this document with them.
+contracts in `modeling/contracts.ts` stable and update this document with them.
 
-- core/* — the shared model; change it deliberately, and update this doc
-- engine/codegen/* — Agent A
-- engine/typecheck/* — Agent B
-- engine/runtime/* — Agent C
-- engine/history/*, engine/vfs.ts — Agent D
+- modeling/* — the shared model; change it deliberately, and update this doc
+- compilation/codegen/* — Agent A
+- compilation/typecheck/* — Agent B
+- execution/runtime/* — Agent C
+- execution/history/*, compilation/vfs.ts — Agent D
 - library/index.ts — Agent E (extend the existing starter set; keep existing
   ids/signatures EXACTLY as-is; seed.ts depends on them)
-- ui/canvas/* — Agent F
-- ui/panels/* — Agent G
-- ui/chrome/*, ui/replay/* — Agent H
-- App.svelte, orchestrator, main.ts — integrator
+- editor/ui/canvas/* — Agent F
+- editor/ui/panels/* — Agent G
+- editor/ui/chrome/*, editor/ui/replay/* — Agent H
+- App.svelte, editor/orchestrator, main.ts — integrator
 
 Shared conventions: TS strict; no new npm deps; vitest for engine tests
 (`*.test.ts` next to sources); keep public APIs exactly as in contracts.ts.

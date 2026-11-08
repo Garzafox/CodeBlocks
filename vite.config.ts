@@ -12,7 +12,7 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'v8',
-      include: ['src/core/**', 'src/engine/**'],
+      include: ['src/modeling/**', 'src/compilation/**', 'src/execution/**'],
       exclude: ['**/*.test.ts'],
       reporter: ['text-summary'],
       // Measured on 2026-11-07: statements 73.8, branches 82.7, functions 91.9, lines 73.8.

@@ -51,29 +51,28 @@ export default tseslint.config(
     },
   },
   {
-    // src/core and src/engine must work without Svelte.
+    // Modeling, Compilation, Execution and Library must work without Svelte.
     // Import rules live in .dependency-cruiser.cjs. This rule bans Svelte runes.
-    files: ['src/core/**', 'src/engine/**'],
+    files: [
+      'src/modeling/**',
+      'src/compilation/**',
+      'src/execution/**',
+      'src/library/**',
+    ],
     rules: {
       'no-restricted-syntax': [
         'error',
         {
           selector:
             'CallExpression[callee.name=/^\\$(state|derived|effect|props|bindable|inspect|host)$/]',
-          message: 'Svelte runes are not allowed in src/core and src/engine.',
+          message: 'Svelte runes are not allowed outside the Editor context.',
         },
         {
           selector: 'CallExpression[callee.object.name=/^\\$(state|derived|effect)$/]',
-          message: 'Svelte runes are not allowed in src/core and src/engine.',
+          message: 'Svelte runes are not allowed outside the Editor context.',
         },
       ],
     },
-  },
-  {
-    // Narrow exception. The project store uses runes today.
-    // Issue #2 owns the redesign of this store. Remove this block when it closes.
-    files: ['src/core/project.svelte.ts'],
-    rules: { 'no-restricted-syntax': 'off' },
   },
   {
     // Tests are long by nature. Keep the size rules away from them.

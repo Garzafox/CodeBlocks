@@ -14,7 +14,7 @@
  *  - Keep bodies dependency-free, standalone TS.
  */
 
-import type { CodeDefinition } from '../core/types';
+import type { CodeDefinition } from '../modeling';
 import { math, mathExtended } from './math';
 import { logic, logicExtended } from './logic';
 import { higherOrder, higherOrderExtended } from './higher-order';
