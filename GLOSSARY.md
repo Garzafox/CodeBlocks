@@ -3,7 +3,8 @@
 This file defines the words of CodeBlocks.
 Use these words in code, comments, UI text and docs.
 Each entry has one definition and a list of words to avoid.
-A check in CI fails when the code uses a banned word (see ADR 0002).
+A spell check in CI fails when the code uses one of these banned words: wire (and its forms), vertex, vertices, cable, cables and stdlib.
+For the other words to avoid, the code review checks the use (see ADR 0002).
 
 ## Model
 

@@ -31,6 +31,8 @@ npm install
 npm run dev      # vite dev server
 npm test         # engine unit tests (vitest)
 npm run check    # svelte-check
+npm run check:all  # all checks: types, lint, imports, format, spell, unused code, tests, size
+npm run spell    # spell check with the glossary terms
 npm run build    # production build
 ```
 

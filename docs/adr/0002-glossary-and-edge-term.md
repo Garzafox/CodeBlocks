@@ -17,7 +17,9 @@ Two names for one concept cause mistakes in code, in docs and in reviews.
 3. We rename code, comments, UI text and docs to the glossary terms.
    The rename is mechanical and complete. It is in its own commits, apart from behavior changes.
 4. A spell check enforces the glossary. It uses `cspell`.
-   The glossary words are in the dictionary. The banned words are in `flagWords`.
+   The glossary words are in the dictionary (`cspell-words.txt`). The banned words are in `flagWords` (`cspell.json`).
+   The banned words are wire (and its forms), vertex, vertices, cable, cables and stdlib.
+   Other words to avoid are common English words, for example "function". The code review checks them.
    The check is part of `npm run check:all`.
 
 ### Why "edge" and not "wire"

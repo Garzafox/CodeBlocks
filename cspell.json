@@ -1,0 +1,40 @@
+{
+  "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
+  "version": "0.2",
+  "language": "en",
+  "files": ["**/*.{ts,svelte,js,cjs,json,css,html,md,qnt,yml}"],
+  "ignorePaths": [
+    "node_modules/**",
+    "dist/**",
+    "coverage/**",
+    ".claude/**",
+    ".git/**",
+    "package-lock.json",
+    "GLOSSARY.md",
+    "docs/adr/0002-glossary-and-edge-term.md",
+    "cspell.json",
+    "cspell-words.txt"
+  ],
+  "dictionaryDefinitions": [
+    {
+      "name": "codeblocks",
+      "path": "./cspell-words.txt",
+      "addWords": true
+    }
+  ],
+  "dictionaries": ["codeblocks", "typescript", "node", "npm", "html", "css"],
+  "flagWords": [
+    "wire",
+    "wires",
+    "wired",
+    "unwired",
+    "wiring",
+    "rewire",
+    "rewired",
+    "vertex",
+    "vertices",
+    "cable",
+    "cables",
+    "stdlib"
+  ]
+}

@@ -1,0 +1,50 @@
+# Words for the spell check. One word on each line.
+# Glossary terms come first (see GLOSSARY.md). Keep the lists sorted.
+
+# Glossary terms
+codegen
+fnref
+fnrefs
+typecheck
+
+# Technical words
+actioned
+Apalache
+asyncness
+callees
+chev
+codedef
+connectingfrom
+connectionindicator
+dblref
+depcruise
+dout
+drillable
+fflate
+filelist
+indegree
+indexeddb
+informalsystems
+inspectable
+interleavings
+nondet
+ondelete
+onnodedragstop
+pannable
+pdir
+ptype
+recognises
+segs
+shiki
+startable
+topo
+transpiles
+untaken
+wayfinder
+Wayfinding
+xyflow
+zoomable
+
+# Names
+Garzafox
+mattpocock
