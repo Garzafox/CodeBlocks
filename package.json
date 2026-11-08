@@ -8,9 +8,14 @@
     "build": "vite build",
     "check": "svelte-check --tsconfig ./tsconfig.app.json",
     "preview": "vite preview",
-    "test": "vitest run"
+    "test": "vitest run",
+    "spec:typecheck": "quint typecheck spec/model.qnt && quint typecheck spec/run.qnt",
+    "spec:model": "quint run spec/model.qnt --main=model --invariant=allInvariants --max-samples=1500 --max-steps=20 --seed=0x4 --verbosity=1",
+    "spec:run": "quint run spec/run.qnt --main=lifecycle --invariant=allInvariants --max-samples=20000 --max-steps=30 --seed=0x4 --verbosity=1",
+    "spec:check": "npm run spec:typecheck && npm run spec:model && npm run spec:run"
   },
   "devDependencies": {
+    "@informalsystems/quint": "0.33.1",
     "@sveltejs/vite-plugin-svelte": "^5.0.3",
     "@tsconfig/svelte": "^5.0.4",
     "fake-indexeddb": "^6.0.0",
