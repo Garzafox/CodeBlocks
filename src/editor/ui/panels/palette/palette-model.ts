@@ -4,7 +4,7 @@
  */
 
 import { store } from '../../../store.svelte';
-import type { Definition } from '../../../../modeling';
+import type { Definition } from '@codeblocks/core/modeling';
 import { getActions } from '../../app-actions';
 import { PALETTE_DND_MIME, type PaletteDragPayload } from '../panel-utils';
 

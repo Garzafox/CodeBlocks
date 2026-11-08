@@ -1,7 +1,7 @@
 <script lang="ts">
   import { store } from '../../store.svelte';
   import { getActions, type AppActions } from '../app-actions';
-  import type { RunStatus } from '../../../modeling';
+  import type { RunStatus } from '@codeblocks/core/modeling';
   import { formatDuration, relativeTime } from './panel-utils';
 
   // Ticks so relative timestamps stay fresh.

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { BaseEdge, EdgeLabel, getBezierPath, type EdgeProps } from '@xyflow/svelte';
-  import { OUT_PORT } from '../../../modeling';
+  import { OUT_PORT } from '@codeblocks/core/modeling';
   import { store } from '../../store.svelte';
   import { portTypeKey, typeColorOf, type FlowEdge } from './adapter';
 

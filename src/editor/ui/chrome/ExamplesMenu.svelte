@@ -4,7 +4,7 @@
    * only lives in localStorage, so the pick turns into a confirm step.
    */
   import { store } from '../../store.svelte';
-  import { projectExamples, type ProjectExample } from '../../../modeling';
+  import { projectExamples, type ProjectExample } from '@codeblocks/core/modeling';
   import { act } from './actions';
 
   let examplesOpen = $state(false);

@@ -2,9 +2,9 @@
  * `InMemoryProjectStorage` — a fake `ProjectStorage` that keeps one project in memory.
  */
 
-import type { Project, Result, StorageError } from '../../modeling';
-import { ok } from '../../modeling';
-import type { ProjectStorage } from '../../editor';
+import type { Project, Result, StorageError } from '@codeblocks/core/modeling';
+import { ok } from '@codeblocks/core/modeling';
+import type { ProjectStorage } from '../ports';
 
 export class InMemoryProjectStorage implements ProjectStorage {
   private saved: Project | null;

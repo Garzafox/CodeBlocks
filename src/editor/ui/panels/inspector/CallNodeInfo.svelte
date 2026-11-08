@@ -1,6 +1,6 @@
 <script lang="ts">
   import { store } from '../../../store.svelte';
-  import { declaredPortType, nodePorts, type GraphNode } from '../../../../modeling';
+  import { declaredPortType, nodePorts, type GraphNode } from '@codeblocks/core/modeling';
   import { categoryColor } from '../panel-utils';
   import { defErrorsFor, portTypeText } from './inspector-utils';
 

@@ -1,6 +1,6 @@
 <script lang="ts">
   import { store } from '../../store.svelte';
-  import type { GraphNode } from '../../../modeling';
+  import type { GraphNode } from '@codeblocks/core/modeling';
   import './inspector/inspector.css';
   import CallNodeInfo from './inspector/CallNodeInfo.svelte';
   import DefinitionInfo from './inspector/DefinitionInfo.svelte';

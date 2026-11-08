@@ -4,7 +4,7 @@
  * persists state. It gets all its service ports from `AppPorts` (ADR 0005).
  */
 
-import { DEFAULT_TIMEOUT_MS } from '../execution';
+import { DEFAULT_TIMEOUT_MS } from '@codeblocks/core/execution';
 import type { AppPorts } from './ports';
 import { RunArchive } from './run-archive';
 import { replayController } from './ui/replay/ReplayController';
@@ -24,7 +24,7 @@ import {
   newEdgeId,
   newRunId,
   serializeProject,
-} from '../modeling';
+} from '@codeblocks/core/modeling';
 
 const REFRESH_DEBOUNCE_MS = 150;
 

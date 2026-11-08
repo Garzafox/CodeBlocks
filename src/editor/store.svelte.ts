@@ -47,8 +47,8 @@ import {
   updateInputNode,
   updateLiteral,
   validateProject,
-} from '../modeling';
-import { libraryDefinitions } from '../library';
+} from '@codeblocks/core/modeling';
+import { libraryDefinitions } from '@codeblocks/core/library';
 
 export interface DebugState {
   /** Key: `${defId}:${nodeId}:${portId}` → last observed value. */

@@ -9,7 +9,7 @@ import type {
   GraphNode,
   LiteralType,
   NodeId,
-} from '../../../../modeling';
+} from '@codeblocks/core/modeling';
 
 export const LITERAL_TYPES: LiteralType[] = ['number', 'string', 'boolean', 'json'];
 

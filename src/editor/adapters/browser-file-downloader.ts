@@ -8,7 +8,7 @@ import {
   ok,
   type DownloadError,
   type Result,
-} from '../../modeling';
+} from '@codeblocks/core/modeling';
 import type { FileDownloader } from '../ports';
 
 export class BrowserFileDownloader implements FileDownloader {

@@ -15,7 +15,7 @@ import {
   type RunRecord,
   type RunSummary,
   type StorageError,
-} from '../modeling';
+} from '@codeblocks/core/modeling';
 
 export class RunArchive {
   private readonly kept = new Map<string, RunRecord>();

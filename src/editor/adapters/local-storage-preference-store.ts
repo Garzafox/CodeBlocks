@@ -9,8 +9,8 @@ import {
   ok,
   type Result,
   type StorageError,
-} from '../../modeling';
-import { parseCollapsedSections } from '../../schemas';
+} from '@codeblocks/core/modeling';
+import { parseCollapsedSections } from '@codeblocks/core/schemas';
 import type { PreferenceStore } from '../ports';
 
 export const COLLAPSED_SECTIONS_KEY = 'codeblocks.palette.collapsed.v1';

@@ -1,6 +1,10 @@
 <script lang="ts">
   import { store } from '../../../store.svelte';
-  import { isRecursive, type Definition, type DefinitionId } from '../../../../modeling';
+  import {
+    isRecursive,
+    type Definition,
+    type DefinitionId,
+  } from '@codeblocks/core/modeling';
   import { categoryColor } from '../panel-utils';
   import { defErrorsFor } from './inspector-utils';
 

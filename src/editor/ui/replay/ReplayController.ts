@@ -9,7 +9,12 @@
  * on call-enter/exit; seek folds events up to the target index instantly.
  */
 
-import type { RunRecord, TraceEvent, DefinitionId, NodeId } from '../../../modeling';
+import type {
+  RunRecord,
+  TraceEvent,
+  DefinitionId,
+  NodeId,
+} from '@codeblocks/core/modeling';
 import { store } from '../../store.svelte';
 import { getCamera } from './camera';
 

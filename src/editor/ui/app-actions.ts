@@ -2,7 +2,7 @@
  * App actions. The orchestrator registers them. The UI calls them through here.
  */
 
-import type { NodeId, PortId } from '../../modeling';
+import type { NodeId, PortId } from '@codeblocks/core/modeling';
 
 export interface AppActions {
   run(): Promise<void>;
