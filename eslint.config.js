@@ -36,19 +36,18 @@ export default tseslint.config(
     },
   },
   {
-    // Complexity and size rules. They start at "warn".
-    // Switch them to "error" when the refactor removes all warnings.
+    // Complexity and size rules. The code base passes them with no warnings.
     plugins: { sonarjs },
     rules: {
-      'sonarjs/cognitive-complexity': ['warn', 15],
-      complexity: ['warn', 10],
-      'max-depth': ['warn', 4],
-      'max-params': ['warn', 4],
+      'sonarjs/cognitive-complexity': ['error', 15],
+      complexity: ['error', 10],
+      'max-depth': ['error', 4],
+      'max-params': ['error', 4],
       'max-lines-per-function': [
-        'warn',
+        'error',
         { max: 60, skipBlankLines: true, skipComments: true },
       ],
-      'max-lines': ['warn', { max: 400, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['error', { max: 400, skipBlankLines: true, skipComments: true }],
     },
   },
   {
