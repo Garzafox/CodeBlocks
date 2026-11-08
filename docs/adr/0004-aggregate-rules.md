@@ -73,6 +73,20 @@ The orchestrator uses the store to test a candidate edge. It does not change `de
 An ESLint rule enforces this: outside Modeling, no code assigns to `body.nodes` or `body.edges`,
 or calls `push`, `splice` or a similar method on them.
 
+## Tests
+
+All random tests use `fast-check` with a fixed seed (`src/testing/property.ts`).
+A failure prints the seed and the shrunk counterexample. Set `FC_SEED` to replay a run with a seed,
+and `FC_RUNS` to change the number of runs.
+
+| Test | File | What it checks |
+|---|---|---|
+| Property-based | `src/modeling/commands.property.test.ts` | Random command sequences keep all invariants. Each rule has a test against a separate oracle. The loader rejects a project that breaks a rule. |
+| Model-based | `src/editor/store.model.test.ts` | The store and a plain model of `spec/model.qnt` agree after each command (see ADR 0001). |
+| Differential | `src/compilation/codegen/differential.test.ts` | A graph interpreter and the generated code give the same result for random valid graphs. This covers topological order, lazy `select` scoping and async propagation. |
+
+The three tests add about 1.4 seconds of test time. They run in parallel with the other test files.
+
 ## Rule fixes in this change
 
 The code and the specification disagreed in these places. We fixed the code.

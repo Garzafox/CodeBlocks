@@ -29,3 +29,18 @@ export function check<T>(property: fc.IPropertyWithHooks<T>, numRuns = 200): voi
     });
   }
 }
+
+/** Like `check`, for a property that returns a promise. */
+export async function checkAsync<T>(
+  property: fc.IAsyncPropertyWithHooks<T>,
+  numRuns = 200,
+): Promise<void> {
+  try {
+    await fc.assert(property, { seed: FC_SEED, numRuns: runsOf(numRuns) });
+  } catch (error) {
+    const text = error instanceof Error ? error.message : String(error);
+    throw new Error(`${text}\n\nReplay with: FC_SEED=${FC_SEED} npm test`, {
+      cause: error,
+    });
+  }
+}
