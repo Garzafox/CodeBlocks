@@ -77,10 +77,6 @@ export interface Codegen {
 // Typecheck
 // ---------------------------------------------------------------------------
 
-export interface EdgeDiagnostic {
-  message: string;
-}
-
 export interface TypecheckResult {
   /** Human-readable errors keyed by edge — invalid wires. */
   edgeErrors: Record<EdgeId, string[]>;

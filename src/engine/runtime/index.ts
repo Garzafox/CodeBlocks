@@ -141,4 +141,5 @@ export function execute(opts: ExecuteOptions): RunHandle {
   return { cancel, done };
 }
 
+/** @public Contract entry point. The app calls `execute` directly. */
 export const runtime: Runtime = { execute };

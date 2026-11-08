@@ -13,7 +13,6 @@ import type {
   DefinitionId,
   DefinitionIndex,
   GraphBody,
-  GraphEdge,
   GraphNode,
   NodeId,
   PortId,
@@ -23,19 +22,6 @@ import { nodePorts } from './ports';
 
 export function nodeById(body: GraphBody, id: NodeId): GraphNode | undefined {
   return body.nodes.find((n) => n.id === id);
-}
-
-/** Incoming edge per input port (an input port accepts at most one wire). */
-export function incomingEdge(
-  body: GraphBody,
-  node: NodeId,
-  port: PortId,
-): GraphEdge | undefined {
-  return body.edges.find((e) => e.to.node === node && e.to.port === port);
-}
-
-export function outgoingEdges(body: GraphBody, node: NodeId): GraphEdge[] {
-  return body.edges.filter((e) => e.from.node === node);
 }
 
 /** Would adding from→to create a cycle? (DFS from `to` looking for `from`.) */
