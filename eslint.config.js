@@ -64,10 +64,11 @@ const infraImportMessage =
 const uiImportMessage = 'Only the Editor may import this package (ADR 0005).';
 const infraGroup = { packages: infrastructurePackages, message: infraImportMessage };
 const uiGroup = { packages: uiPackages, message: uiImportMessage };
-// The schema library. Only adapters/ folders and src/schemas may import it (ADR 0006).
+// The schema library. Only adapters/ folders and packages/core/src/schemas may import it (ADR 0006).
 const schemaGroup = {
   packages: ['valibot'],
-  message: 'Only adapters/ folders and src/schemas may import this package (ADR 0006).',
+  message:
+    'Only adapters/ folders and packages/core/src/schemas may import this package (ADR 0006).',
 };
 
 const restrictImports = (...groups) => ({
@@ -100,9 +101,13 @@ const syntaxFor = (ctx, { withThrow }) => [
   ...(withThrow ? [throwSelector] : []),
 ];
 
+// The engine contexts are in the package @codeblocks/core (ADR 0008). The Editor is in the app.
 const contextNames = ['modeling', 'compilation', 'execution', 'library', 'editor'];
+const contextRoot = (ctx) =>
+  ctx === 'editor' ? 'src/editor' : `packages/core/src/${ctx}`;
 const infrastructureBlocks = contextNames.flatMap((ctx) => {
-  const files = [`src/${ctx}/**/*.{ts,svelte}`];
+  const root = contextRoot(ctx);
+  const files = [`${root}/**/*.{ts,svelte}`];
   const isEditor = ctx === 'editor';
   const nonAdapterImports = isEditor
     ? restrictImports(infraGroup, schemaGroup)
@@ -118,7 +123,7 @@ const infrastructureBlocks = contextNames.flatMap((ctx) => {
     },
     {
       // Adapters may use infrastructure libraries. Other contexts still keep out the UI libraries.
-      files: [`src/${ctx}/adapters/**`],
+      files: [`${root}/adapters/**`],
       rules: {
         'no-restricted-imports': isEditor ? 'off' : ['error', restrictImports(uiGroup)],
         'no-restricted-globals': 'off',
@@ -127,7 +132,7 @@ const infrastructureBlocks = contextNames.flatMap((ctx) => {
     },
     {
       // Tests may use any package to check results. They are not shipped.
-      files: [`src/${ctx}/**/*.test.ts`],
+      files: [`${root}/**/*.test.ts`],
       rules: {
         'no-restricted-imports': 'off',
         'no-restricted-globals': 'off',
@@ -196,8 +201,8 @@ export default tseslint.config(
   ...infrastructureBlocks,
   {
     // The boundary schemas. They use the schema library, and nothing else outside Modeling.
-    files: ['src/schemas/**'],
-    ignores: ['src/schemas/**/*.test.ts'],
+    files: ['packages/core/src/schemas/**'],
+    ignores: ['packages/core/src/schemas/**/*.test.ts'],
     rules: {
       'no-restricted-imports': ['error', restrictImports(infraGroup, uiGroup)],
       'no-restricted-globals': ['error', ...infraGlobals],
@@ -227,7 +232,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['src/testing/**'],
+    files: ['packages/core/src/testing/**'],
     rules: {
       'no-restricted-imports': [
         'error',
@@ -238,10 +243,22 @@ export default tseslint.config(
   },
   {
     // Tests are long by nature. Keep the size rules away from them.
-    files: ['**/*.test.ts', 'src/testing/contracts/**'],
+    files: [
+      '**/*.test.ts',
+      'packages/core/src/testing/contracts/**',
+      'src/editor/testing/*.contract.ts',
+    ],
     rules: {
       'max-lines': 'off',
       'max-lines-per-function': 'off',
+    },
+  },
+  {
+    // The app imports the engine through the package name only (ADR 0008).
+    files: ['src/**/*.{ts,svelte}'],
+    ignores: ['src/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': 'off',
     },
   },
   {

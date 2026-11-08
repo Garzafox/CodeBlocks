@@ -1,7 +1,7 @@
 import { strFromU8, unzipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import type { GeneratedFile } from '../../modeling';
-import { projectExporterContract } from '../../testing/contracts/storage.contract';
+import { projectExporterContract } from '../../testing/contracts/exporter.contract';
 import { FflateProjectExporter } from './fflate-project-exporter';
 
 const files: GeneratedFile[] = [

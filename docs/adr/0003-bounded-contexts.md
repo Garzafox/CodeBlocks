@@ -16,10 +16,10 @@ Other contexts import only this file.
 
 | Context | Folder | Responsibility | Public `index.ts` exports |
 |---|---|---|---|
-| Modeling | `src/modeling` | Project, definitions, bodies, graph rules, shared contracts | Types, contracts, ids, ports, graph rules, seed and example projects, serialization |
-| Compilation | `src/compilation` | Graph to TypeScript, types for ports and edges, zip export | `codegen` |
-| Execution | `src/execution` | Run, trace, run history | limits (ADR 0005 moved the implementations to `adapters/`) |
-| Library | `src/library` | Built-in definitions | `libraryDefinitions`, `libraryById` |
+| Modeling | `packages/core/src/modeling` | Project, definitions, bodies, graph rules, shared contracts | Types, contracts, ids, ports, graph rules, seed and example projects, serialization |
+| Compilation | `packages/core/src/compilation` | Graph to TypeScript, types for ports and edges, zip export | `codegen` |
+| Execution | `packages/core/src/execution` | Run, trace, run history | limits (ADR 0005 moved the implementations to `adapters/`) |
+| Library | `packages/core/src/library` | Built-in definitions | `libraryDefinitions`, `libraryById` |
 | Editor | `src/editor` | Canvas, panels, replay, store, orchestrator | `AppShell`, `initOrchestrator` |
 
 The root file `src/main.ts` imports only the Editor and the `adapters/index.ts` files (ADR 0005).
@@ -43,7 +43,7 @@ The root file `src/main.ts` imports only the Editor and the `adapters/index.ts` 
 
 - **The store moves to the Editor** (`src/editor/store.svelte.ts`). It is reactive UI state, not a domain object.
   This lets Modeling stay free of Svelte and runes.
-- **The shared contracts stay in Modeling** (`src/modeling/contracts.ts`). They are types only.
+- **The shared contracts stay in Modeling** (`packages/core/src/modeling/contracts.ts`). They are types only.
   A run record holds generated files and a span map. This is a Compilation output stored by Execution.
   Execution cannot import Compilation, so both contexts take the types from Modeling.
 - **`AppActions` moves to the Editor** (`src/editor/ui/app-actions.ts`). It holds code (a registry), not only types.
@@ -57,5 +57,5 @@ The root file `src/main.ts` imports only the Editor and the `adapters/index.ts` 
 
 - A change of a context border is a change of this ADR.
 - A new shared type goes into Modeling, or the dependency table needs a new decision.
-- `src/modeling/contracts.ts` holds types of two other contexts. This is a known compromise.
+- `packages/core/src/modeling/contracts.ts` holds types of two other contexts. This is a known compromise.
   A later decision can move these types to a separate shared package.

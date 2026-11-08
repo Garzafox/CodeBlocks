@@ -1,6 +1,6 @@
 <script lang="ts">
   import { store } from '../../../store.svelte';
-  import type { Definition } from '../../../../modeling';
+  import type { Definition } from '@codeblocks/core/modeling';
   import { categoryColor } from '../panel-utils';
   import { keyActivate, placeDef, placeFnRef, startDrag } from './palette-model';
 

@@ -33,8 +33,8 @@ import {
   projectViolations,
   type GraphDefinition,
   type Project,
-} from '../modeling';
-import { check } from '../testing/property';
+} from '@codeblocks/core/modeling';
+import { check } from '@codeblocks/core/testing';
 import { ProjectStore } from './store.svelte';
 
 // ---------------------------------------------------------------------------

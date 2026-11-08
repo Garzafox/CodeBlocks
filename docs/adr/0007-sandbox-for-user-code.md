@@ -58,7 +58,7 @@ We chose the most strict rule that keeps these blocks working:
 Two layers enforce the rule. The guarded `fetch` in the Worker returns an error message that the user can read.
 The CSP of the Worker (`connect-src https:`) enforces the same rule in the browser.
 
-The rule is in one file, `src/execution/sandbox-policy.ts`. The CSP builder reads the same values.
+The rule is in one file, `packages/core/src/execution/sandbox-policy.ts`. The CSP builder reads the same values.
 **To change the decision in review:**
 
 - To allow only some servers, set `FETCH_ORIGINS` to a list, for example `['https://api.example.com']`.
@@ -115,7 +115,7 @@ A test in the browser confirmed that the Worker cannot load script from another 
 ## Consequences
 
 - `package.json` needs no new dependency for the sandbox.
-- A change to the `fetch` rule, the time limit range or the blocked globals is a change of `src/execution/sandbox-policy.ts`.
+- A change to the `fetch` rule, the time limit range or the blocked globals is a change of `packages/core/src/execution/sandbox-policy.ts`.
 - A new global that the Worker must hide is one more name in `BLOCKED_WORKER_GLOBALS`.
 - `'unsafe-eval'` in the Worker is a known cost. The code of the user must run, and the Worker has no other way to build a function from text.
 - We checked the policies in one browser engine (Chromium). The policy directives are standard, but Firefox and Safari were not checked.

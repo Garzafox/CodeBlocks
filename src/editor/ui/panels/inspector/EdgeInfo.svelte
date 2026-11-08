@@ -1,6 +1,6 @@
 <script lang="ts">
   import { store } from '../../../store.svelte';
-  import type { GraphBody, GraphEdge } from '../../../../modeling';
+  import type { GraphBody, GraphEdge } from '@codeblocks/core/modeling';
   import { nodeLabel } from './inspector-utils';
 
   let { edge, body }: { edge: GraphEdge; body: GraphBody | null } = $props();

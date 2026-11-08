@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   preferenceStoreContract,
   projectStorageContract,
-} from '../../testing/contracts/storage.contract';
+} from '../testing/storage.contract';
 import {
   COLLAPSED_SECTIONS_KEY,
   LocalStoragePreferenceStore,

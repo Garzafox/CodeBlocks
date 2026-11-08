@@ -14,10 +14,10 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: [
-        'src/modeling/**',
-        'src/compilation/**',
-        'src/execution/**',
-        'src/schemas/**',
+        'packages/core/src/modeling/**',
+        'packages/core/src/compilation/**',
+        'packages/core/src/execution/**',
+        'packages/core/src/schemas/**',
       ],
       exclude: ['**/*.test.ts'],
       reporter: ['text-summary'],

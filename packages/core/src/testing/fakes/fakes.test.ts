@@ -1,40 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { seedProject } from '../../modeling';
-import {
-  preferenceStoreContract,
-  projectExporterContract,
-  projectStorageContract,
-} from '../contracts/storage.contract';
+import { projectExporterContract } from '../contracts/exporter.contract';
 import { must } from '../builders';
 import { FakeRuntime, OK_OUTCOME } from './fake-runtime';
 import { FakeTypeService } from './fake-type-service';
-import { InMemoryFileDownloader } from './in-memory-file-downloader';
-import { InMemoryPreferenceStore } from './in-memory-preference-store';
 import { InMemoryProjectExporter } from './in-memory-project-exporter';
-import { InMemoryProjectStorage } from './in-memory-project-storage';
 
-projectStorageContract('InMemoryProjectStorage', () => new InMemoryProjectStorage());
-preferenceStoreContract('InMemoryPreferenceStore', () => new InMemoryPreferenceStore());
 projectExporterContract('InMemoryProjectExporter', () => new InMemoryProjectExporter());
-
-describe('InMemoryProjectStorage', () => {
-  it('starts with the project that the test gives', () => {
-    const project = seedProject();
-    expect(new InMemoryProjectStorage(project).load()).toEqual({
-      ok: true,
-      value: project,
-    });
-  });
-});
-
-describe('InMemoryFileDownloader', () => {
-  it('records each download', () => {
-    const downloader = new InMemoryFileDownloader();
-    const blob = new Blob(['x']);
-    expect(downloader.download(blob, 'a.zip').ok).toBe(true);
-    expect(downloader.downloads).toEqual([{ blob, filename: 'a.zip' }]);
-  });
-});
 
 describe('FakeTypeService', () => {
   it('returns the configured result and records the calls', () => {

@@ -14,10 +14,10 @@ One result was a bug: a failed `history.save` was logged, and the user lost the 
 
 ### Result everywhere
 
-1. A function that can fail returns `Result<T, E>`. We reuse the type of `src/modeling/result.ts`.
+1. A function that can fail returns `Result<T, E>`. We reuse the type of `packages/core/src/modeling/result.ts`.
 2. The error `E` is a closed union with a `kind` or a `code`. It never is a library error.
 3. A rejected command returns a `DomainError` (ADR 0004). `topoSort` returns it with the code `acyclic`.
-4. A service port function returns an `AdapterError<K>` (`src/modeling/errors.ts`). It has a `kind`, a `message` and a `cause`.
+4. A service port function returns an `AdapterError<K>` (`packages/core/src/modeling/errors.ts`). It has a `kind`, a `message` and a `cause`.
    The `cause` holds the original error for the log. The UI does not show it.
 5. Each adapter catches the errors of its library and converts them. No library error leaves an adapter.
 
@@ -55,9 +55,9 @@ Three places keep `throw`:
 1. **`adapters/` folders.** An adapter may throw inside its own code, and it must catch the errors before it returns.
    Today no adapter needs `throw`.
 2. **The Editor UI (`src/editor/ui`).** Svelte components and `getActions` may throw for a programmer error.
-3. **Test files and `src/testing`.** A test helper may throw to fail a test.
+3. **Test files and `packages/core/src/testing`.** A test helper may throw to fail a test.
 
-One narrow exception is in production code: `TraceRuntime.enterDef` in `src/execution/runtime/trace-runtime.ts`.
+One narrow exception is in production code: `TraceRuntime.enterDef` in `packages/core/src/execution/runtime/trace-runtime.ts`.
 The generated code of the user calls `enterDef`. The only way to stop that code at a depth limit is an exception.
 The worker catches it and reports it as the error of the run.
 The line has an `eslint-disable-next-line` comment with the reason.
@@ -81,9 +81,9 @@ The domain does not validate. Its types are already trusted.
 
 Rules:
 
-1. The schemas are in `src/schemas`. They depend on Modeling only. Only `adapters/` folders import `src/schemas`.
+1. The schemas are in `packages/core/src/schemas`. They depend on Modeling only. Only `adapters/` folders import `packages/core/src/schemas`.
    The rule `schemas-only-from-adapters` in `.dependency-cruiser.cjs` enforces this.
-2. Only `adapters/` folders and `src/schemas` import the schema library. ESLint and dependency-cruiser enforce this.
+2. Only `adapters/` folders and `packages/core/src/schemas` import the schema library. ESLint and dependency-cruiser enforce this.
 3. A parse function returns a `Result`. The adapter converts the error to its own error union (`invalid-record`)
    or to a `DomainError` with the code `invalid-project`.
 4. The shape check runs before the invariants. `parseProjectJson` does both.
@@ -117,4 +117,4 @@ The Worker bundle did not change (2.72 kB gzip), because the Worker does not imp
 - The orchestrator has no `try`/`catch` around a port call. It reads the `Result`.
   One `try`/`catch` stays around code generation and edge check, because a bug in pure code must not stop the editor.
 - A reader can find all places that throw with one search: the adapters, the UI and `enterDef`.
-- A new adapter that reads data from outside adds a schema in `src/schemas`, and a test with a damaged input.
+- A new adapter that reads data from outside adds a schema in `packages/core/src/schemas`, and a test with a damaged input.

@@ -18,7 +18,7 @@ import {
   type PortId,
   declaredPortType,
   nodePorts,
-} from '../../../modeling';
+} from '@codeblocks/core/modeling';
 
 // ---------------------------------------------------------------------------
 // Flow node / edge shapes

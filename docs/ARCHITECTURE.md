@@ -4,7 +4,7 @@ A visual dataflow programming tool: typed dataflow graphs on an infinite
 canvas compile one-way to TS files and run in a sandboxed Web Worker. The
 graph is the source of truth; generated code is a read-only artifact.
 
-Read `GLOSSARY.md`, `src/modeling/types.ts` and `src/modeling/contracts.ts` first — they are the
+Read `GLOSSARY.md`, `packages/core/src/modeling/types.ts` and `packages/core/src/modeling/contracts.ts` first — they are the
 authoritative shared types. This document explains the semantics modules must
 implement. **Do not edit files outside your assigned directory** (see File
 Ownership at the bottom).
@@ -12,7 +12,7 @@ Ownership at the bottom).
 ## Model recap
 
 - A `Project` = user `Definition`s + entry (`main`, a graph def, no inputs).
-- Library definitions (`src/library`, ids `lib.*`) are code definitions; the
+- Library definitions (`packages/core/src/library`, ids `lib.*`) are code definitions; the
   union of user + library defs is accessed via `DefinitionIndex`.
 - Graph bodies contain nodes: `call` (invoke a definition), `literal`,
   `input` (parameter), `output` (return, ≤ 1 per body), `fnref` (first-class
@@ -21,8 +21,35 @@ Ownership at the bottom).
   the store guarantees no node cycles. The *call* graph between definitions
   may cycle: a definition can call itself directly or through others
   (`isRecursive` in `graph-ops.ts`). See Recursion below.
-- Ports are derived, never stored: `src/modeling/ports.ts`.
+- Ports are derived, never stored: `packages/core/src/modeling/ports.ts`.
 - All nodes have single output port `out`. Code def params = input port ids.
+
+## Packages
+
+The code has two parts (ADR 0008):
+
+- `packages/core` is the npm workspace package `@codeblocks/core`. It holds the
+  engine: Modeling, Compilation, Execution, Library, the schemas and the test
+  helpers. It has no Svelte code and no UI library.
+- The root `src/` is the editor app. It holds the Editor context and the
+  composition root `src/main.ts`.
+
+The app imports the package only through the subpaths of its `exports` map.
+The `exports` map points to the TypeScript source. The package has no build step.
+
+| Subpath | File |
+|---|---|
+| `@codeblocks/core/modeling` | `packages/core/src/modeling/index.ts` |
+| `@codeblocks/core/compilation` | `packages/core/src/compilation/index.ts` |
+| `@codeblocks/core/compilation/adapters` | `packages/core/src/compilation/adapters/index.ts` |
+| `@codeblocks/core/execution` | `packages/core/src/execution/index.ts` |
+| `@codeblocks/core/execution/adapters` | `packages/core/src/execution/adapters/index.ts` |
+| `@codeblocks/core/execution/sandbox-policy` | `packages/core/src/execution/sandbox-policy.ts` |
+| `@codeblocks/core/library` | `packages/core/src/library/index.ts` |
+| `@codeblocks/core/schemas` | `packages/core/src/schemas/index.ts` |
+| `@codeblocks/core/testing` | `packages/core/src/testing/index.ts` |
+
+The fakes and the contract tests of the Editor ports are in `src/editor/testing`.
 
 ## Contexts
 
@@ -31,15 +58,15 @@ The code has five bounded contexts. Each context is one folder with one public
 
 | Context | Folder | Imports |
 |---|---|---|
-| Modeling | `src/modeling` | nothing |
-| Compilation | `src/compilation` | Modeling |
-| Execution | `src/execution` | Modeling |
-| Library | `src/library` | Modeling |
+| Modeling | `packages/core/src/modeling` | nothing |
+| Compilation | `packages/core/src/compilation` | Modeling |
+| Execution | `packages/core/src/execution` | Modeling |
+| Library | `packages/core/src/library` | Modeling |
 | Editor | `src/editor` | all the other contexts |
 
 `.dependency-cruiser.cjs` enforces these rules. Test files may use the Library as test data.
 
-## Codegen (`src/compilation/codegen/`) — implements `Codegen` from contracts
+## Codegen (`packages/core/src/compilation/codegen/`) — implements `Codegen` from contracts
 
 Generates deterministic TS from a project. Two artifacts from one IR walk:
 
@@ -158,14 +185,14 @@ For `input` nodes: `outPortPositions["<defId>:<nodeId>"]` → offset of the
 parameter name in the signature. For `output` nodes: `nodeSpans` → the
 return statement.
 
-Write vitest tests (`src/compilation/codegen/*.test.ts`) covering: the seed
+Write vitest tests (`packages/core/src/compilation/codegen/*.test.ts`) covering: the seed
 project end-to-end (snapshot the emitted main/double files), lazy select
 scoping (a node feeding only `then` is emitted inside the arrow), async
 propagation (graph calling `lib.delay` becomes async + awaited + entry
 async), unconnected input → `undefined` + problem, deterministic output, span
 correctness (slice the file content with a span and assert the text).
 
-## Typecheck (`src/compilation/adapters/tsc-type-service.ts`) — `TscTypeService` implements `TypeService`
+## Typecheck (`packages/core/src/compilation/adapters/tsc-type-service.ts`) — `TscTypeService` implements `TypeService`
 
 The real `typescript` package, in the main thread, via `ts.createLanguageService`
 with an in-memory `LanguageServiceHost` (script snapshots keyed by the
@@ -212,10 +239,10 @@ behind a small provider interface with a node fallback (read from
 `node_modules/typescript/lib` via `fs`) selected when `import.meta.glob` is
 not usable. Keep the Vite path the default for the browser build.
 
-## Runtime (`src/execution/adapters/worker-runtime.ts`) — `WorkerRuntime` implements `Runtime`
+## Runtime (`packages/core/src/execution/adapters/worker-runtime.ts`) — `WorkerRuntime` implements `Runtime`
 
-The pure parts (`trace-runtime.ts`, `snapshot.ts`) are in `src/execution/runtime/`.
-The worker entry and the protocol are in `src/execution/adapters/`.
+The pure parts (`trace-runtime.ts`, `snapshot.ts`) are in `packages/core/src/execution/runtime/`.
+The worker entry and the protocol are in `packages/core/src/execution/adapters/`.
 
 - `execute(opts)` spins a **dedicated module Worker** (Vite:
   `new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })`).
@@ -259,7 +286,7 @@ sinks; assert event shapes, callPath derivation for nested/HOF calls, caps).
 Worker integration is exercised in-browser later; keep `worker.ts` thin over
 the pure modules.
 
-## History (`src/execution/adapters/indexeddb-run-history.ts`) — `IndexedDbRunHistory` implements `RunHistory`
+## History (`packages/core/src/execution/adapters/indexeddb-run-history.ts`) — `IndexedDbRunHistory` implements `RunHistory`
 
 IndexedDB, DB `codeblocks`, store `runs` keyed by `id`, index on
 `startedAt`. Vanilla `indexedDB` API wrapped in small promisified helpers
@@ -270,7 +297,7 @@ Also export `estimateSize(run)` (rough JSON length) for the UI. Tests with
 save/list ordering (newest first), eviction respects pins, get/setPinned/
 remove round-trips.
 
-## Export (`src/compilation/adapters/fflate-project-exporter.ts`) — `FflateProjectExporter` implements `ProjectExporter`
+## Export (`packages/core/src/compilation/adapters/fflate-project-exporter.ts`) — `FflateProjectExporter` implements `ProjectExporter`
 
 `exportZip(files: GeneratedFile[], projectJson: string): Result<Blob, ExportError>` using
 `fflate` (`zipSync`); include `project.codeblocks.json` (serialized project),
@@ -280,8 +307,8 @@ Trigger download via an object URL (`download.ts` helper, DOM side).
 
 ## UI (all under `src/editor/ui/`) — Svelte 5 runes + @xyflow/svelte v1
 
-Read `src/editor/store.svelte.ts` (`store`), `src/modeling/contracts.ts`,
-`src/editor/ui/app-actions.ts` (`getActions()`), `src/modeling/ports.ts`, and
+Read `src/editor/store.svelte.ts` (`store`), `packages/core/src/modeling/contracts.ts`,
+`src/editor/ui/app-actions.ts` (`getActions()`), `packages/core/src/modeling/ports.ts`, and
 `src/theme.css` tokens. UI never imports Compilation or Execution — access
 goes through `store` state and
 `getActions()`. Use the context7 docs MCP for exact @xyflow/svelte v1 API

@@ -3,9 +3,12 @@
  */
 
 import './app.css';
-import { codegen } from './compilation';
-import { FflateProjectExporter, TscTypeService } from './compilation/adapters';
-import { IndexedDbRunHistory, WorkerRuntime } from './execution/adapters';
+import { codegen } from '@codeblocks/core/compilation';
+import {
+  FflateProjectExporter,
+  TscTypeService,
+} from '@codeblocks/core/compilation/adapters';
+import { IndexedDbRunHistory, WorkerRuntime } from '@codeblocks/core/execution/adapters';
 import {
   BrowserFileDownloader,
   LocalStoragePreferenceStore,

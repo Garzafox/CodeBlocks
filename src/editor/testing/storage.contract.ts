@@ -1,11 +1,11 @@
 /**
- * Contract tests of `ProjectStorage`, `PreferenceStore` and `ProjectExporter`.
+ * Contract tests of `ProjectStorage` and `PreferenceStore`.
  * The real adapters and the fakes must all pass them.
  */
 
 import { describe, expect, it } from 'vitest';
-import { seedProject, type ProjectExporter } from '../../modeling';
-import type { PreferenceStore, ProjectStorage } from '../../editor';
+import { seedProject } from '@codeblocks/core/modeling';
+import type { PreferenceStore, ProjectStorage } from '../ports';
 
 export function projectStorageContract(name: string, create: () => ProjectStorage): void {
   describe(`${name} follows the ProjectStorage contract`, () => {
@@ -45,24 +45,6 @@ export function preferenceStoreContract(
       store.saveCollapsedSections({ Math: true });
       store.saveCollapsedSections({ Logic: true });
       expect(store.loadCollapsedSections()).toEqual({ ok: true, value: { Logic: true } });
-    });
-  });
-}
-
-export function projectExporterContract(
-  name: string,
-  create: () => ProjectExporter,
-): void {
-  describe(`${name} follows the ProjectExporter contract`, () => {
-    it('returns a zip blob that is not empty', () => {
-      const result = create().exportZip(
-        [{ path: 'main.ts', content: 'main();\n' }],
-        '{"name":"x"}',
-      );
-      expect(result.ok).toBe(true);
-      if (!result.ok) return;
-      expect(result.value.type).toBe('application/zip');
-      expect(result.value.size).toBeGreaterThan(0);
     });
   });
 }

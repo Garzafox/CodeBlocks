@@ -21,7 +21,7 @@ The store was also the Svelte reactive state, so the rules depended on Svelte.
 ### Commands
 
 All changes are pure functions in Modeling. Each takes the project and returns a
-`Result<Project, DomainError>`. `Result` is in `src/modeling/result.ts`. `DomainError` is in `src/modeling/errors.ts`.
+`Result<Project, DomainError>`. `Result` is in `packages/core/src/modeling/result.ts`. `DomainError` is in `packages/core/src/modeling/errors.ts`.
 
 - A command never changes its input. It builds a new project and shares the parts that did not change.
 - A rejected command returns an error. The caller keeps the old project. A rejected command leaves the state unchanged.
@@ -41,7 +41,7 @@ All changes are pure functions in Modeling. Each takes the project and returns a
 
 ### Invariants
 
-The names are the names in `spec/model.qnt`. `src/modeling/invariants.ts` checks them.
+The names are the names in `spec/model.qnt`. `packages/core/src/modeling/invariants.ts` checks them.
 
 | Name | Rule |
 |---|---|
@@ -75,15 +75,15 @@ or calls `push`, `splice` or a similar method on them.
 
 ## Tests
 
-All random tests use `fast-check` with a fixed seed (`src/testing/property.ts`).
+All random tests use `fast-check` with a fixed seed (`packages/core/src/testing/property.ts`).
 A failure prints the seed and the shrunk counterexample. Set `FC_SEED` to replay a run with a seed,
 and `FC_RUNS` to change the number of runs.
 
 | Test | File | What it checks |
 |---|---|---|
-| Property-based | `src/modeling/commands.property.test.ts` | Random command sequences keep all invariants. Each rule has a test against a separate oracle. The loader rejects a project that breaks a rule. |
+| Property-based | `packages/core/src/modeling/commands.property.test.ts` | Random command sequences keep all invariants. Each rule has a test against a separate oracle. The loader rejects a project that breaks a rule. |
 | Model-based | `src/editor/store.model.test.ts` | The store and a plain model of `spec/model.qnt` agree after each command (see ADR 0001). |
-| Differential | `src/compilation/codegen/differential.test.ts` | A graph interpreter and the generated code give the same result for random valid graphs. This covers topological order, lazy `select` scoping and async propagation. |
+| Differential | `packages/core/src/compilation/codegen/differential.test.ts` | A graph interpreter and the generated code give the same result for random valid graphs. This covers topological order, lazy `select` scoping and async propagation. |
 
 The three tests add about 1.4 seconds of test time. They run in parallel with the other test files.
 

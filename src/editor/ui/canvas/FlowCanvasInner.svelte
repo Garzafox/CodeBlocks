@@ -14,7 +14,10 @@
   } from '@xyflow/svelte';
   import { store } from '../../store.svelte';
   import { getActions } from '../app-actions';
-  import { structuralConnectProblem, type GraphDefinition } from '../../../modeling';
+  import {
+    structuralConnectProblem,
+    type GraphDefinition,
+  } from '@codeblocks/core/modeling';
   import { registerCamera } from '../replay/camera';
   import BlockNode from './BlockNode.svelte';
   import EdgeView from './EdgeView.svelte';

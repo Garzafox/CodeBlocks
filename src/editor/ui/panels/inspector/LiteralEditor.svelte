@@ -1,6 +1,6 @@
 <script lang="ts">
   import { store } from '../../../store.svelte';
-  import type { GraphNode } from '../../../../modeling';
+  import type { GraphNode } from '@codeblocks/core/modeling';
   import { LITERAL_TYPES, switchLiteralType } from './inspector-utils';
 
   let { node }: { node: GraphNode } = $props();

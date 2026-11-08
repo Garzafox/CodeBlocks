@@ -1,6 +1,6 @@
 /**
  * Service ports that only the Editor uses (see ADR 0005).
- * The adapters are in `src/editor/adapters`. The fakes are in `src/testing/fakes`.
+ * The adapters are in `src/editor/adapters`. The fakes are in `src/editor/testing`.
  * `AppPorts` holds all the service ports of the app. The composition root builds it.
  */
 
@@ -14,7 +14,7 @@ import type {
   Runtime,
   StorageError,
   TypeService,
-} from '../modeling';
+} from '@codeblocks/core/modeling';
 
 /** Saves and loads the project that the user edits. */
 export interface ProjectStorage {

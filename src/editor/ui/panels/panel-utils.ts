@@ -3,7 +3,7 @@
  * RunPanel). UI-only — no engine imports.
  */
 
-import type { DefinitionId, LiteralType } from '../../../modeling';
+import type { DefinitionId, LiteralType } from '@codeblocks/core/modeling';
 
 /** MIME type of palette drags — the canvas drop handler reads this key. */
 export const PALETTE_DND_MIME = 'application/codeblocks';

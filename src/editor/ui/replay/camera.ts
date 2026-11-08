@@ -5,7 +5,7 @@
  * controller (and anything else) animates through it.
  */
 
-import type { NodeId } from '../../../modeling';
+import type { NodeId } from '@codeblocks/core/modeling';
 
 export interface FocusOptions {
   /** Animation duration in ms (default: var(--dur-zoom) ≈ 650). */

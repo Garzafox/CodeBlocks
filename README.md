@@ -30,7 +30,7 @@ the browser.
 npm install
 npm run dev      # vite dev server
 npm test         # engine unit tests (vitest)
-npm run check    # svelte-check
+npm run check    # svelte-check for the app, tsc for packages/core
 npm run check:all  # all checks: types, lint, imports, format, spell, unused code, tests, size
 npm run spell    # spell check with the glossary terms
 npm run build    # production build
@@ -42,12 +42,15 @@ See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The words of the domain
 are in [GLOSSARY.md](GLOSSARY.md). Each folder is one bounded context with one
 public `index.ts` (see [ADR 0003](docs/adr/0003-bounded-contexts.md)).
 Infrastructure is behind service ports and `adapters/` folders
-(see [ADR 0005](docs/adr/0005-ports-and-adapters.md)):
+(see [ADR 0005](docs/adr/0005-ports-and-adapters.md)).
+The engine is the npm workspace package `@codeblocks/core` in `packages/core`.
+It has no UI code. The editor app in `src/` imports it through the subpaths
+of its `exports` map (see [ADR 0008](docs/adr/0008-core-package.md)):
 
 ```
-src/modeling     — Modeling: project, definitions, bodies, graph rules, contracts
-src/compilation  — Compilation: codegen (graph → TS), adapters (embedded tsc, zip export)
-src/execution    — Execution: tracing, limits; adapters (Web Worker, IndexedDB)
-src/library      — Library: built-in node definitions (the everyday vocabulary)
-src/editor       — Editor: store (Svelte 5 runes), orchestrator, canvas, panels, replay
+packages/core/src/modeling     — Modeling: project, definitions, bodies, graph rules, contracts
+packages/core/src/compilation  — Compilation: codegen (graph → TS), adapters (embedded tsc, zip export)
+packages/core/src/execution    — Execution: tracing, limits; adapters (Web Worker, IndexedDB)
+packages/core/src/library      — Library: built-in node definitions (the everyday vocabulary)
+src/editor                     — Editor: store (Svelte 5 runes), orchestrator, canvas, panels, replay
 ```

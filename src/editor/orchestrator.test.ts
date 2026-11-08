@@ -1,13 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { codegen } from '../compilation';
-import { seedProject, type Project } from '../modeling';
-import { InMemoryFileDownloader } from '../testing/fakes/in-memory-file-downloader';
-import { InMemoryPreferenceStore } from '../testing/fakes/in-memory-preference-store';
-import { InMemoryProjectExporter } from '../testing/fakes/in-memory-project-exporter';
-import { InMemoryProjectStorage } from '../testing/fakes/in-memory-project-storage';
-import { InMemoryRunHistory } from '../testing/fakes/in-memory-run-history';
-import { FakeRuntime } from '../testing/fakes/fake-runtime';
-import { FakeTypeService } from '../testing/fakes/fake-type-service';
+import { codegen } from '@codeblocks/core/compilation';
+import { seedProject, type Project } from '@codeblocks/core/modeling';
+import {
+  FakeRuntime,
+  FakeTypeService,
+  InMemoryProjectExporter,
+  InMemoryRunHistory,
+} from '@codeblocks/core/testing';
+import { InMemoryFileDownloader } from './testing/in-memory-file-downloader';
+import { InMemoryPreferenceStore } from './testing/in-memory-preference-store';
+import { InMemoryProjectStorage } from './testing/in-memory-project-storage';
 import { Orchestrator } from './orchestrator.svelte';
 import type { AppPorts } from './ports';
 import { store } from './store.svelte';

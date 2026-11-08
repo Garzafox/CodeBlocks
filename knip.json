@@ -1,5 +1,19 @@
 {
   "$schema": "https://unpkg.com/knip@5/schema.json",
-  "project": ["src/**/*.{ts,svelte}"],
-  "ignoreExportsUsedInFile": true
+  "ignoreExportsUsedInFile": true,
+  "workspaces": {
+    ".": {
+      "project": ["src/**/*.{ts,svelte}"],
+      "entry": ["csp.ts"],
+      "typescript": { "config": ["tsconfig*.json"] }
+    },
+    "packages/core": {
+      "entry": [
+        "src/*/index.ts",
+        "src/*/adapters/index.ts",
+        "src/execution/adapters/worker-entry.ts"
+      ],
+      "project": ["src/**/*.ts"]
+    }
+  }
 }

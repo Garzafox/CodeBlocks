@@ -2,8 +2,8 @@
  * `InMemoryFileDownloader` — a fake `FileDownloader`. It records the downloads.
  */
 
-import { ok, type DownloadError, type Result } from '../../modeling';
-import type { FileDownloader } from '../../editor';
+import { ok, type DownloadError, type Result } from '@codeblocks/core/modeling';
+import type { FileDownloader } from '../ports';
 
 export class InMemoryFileDownloader implements FileDownloader {
   readonly downloads: { blob: Blob; filename: string }[] = [];

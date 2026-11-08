@@ -10,8 +10,8 @@ import {
   type Project,
   type Result,
   type StorageError,
-} from '../../modeling';
-import { parseProjectJson } from '../../schemas';
+} from '@codeblocks/core/modeling';
+import { parseProjectJson } from '@codeblocks/core/schemas';
 import type { ProjectStorage } from '../ports';
 
 export const PROJECT_STORAGE_KEY = 'codeblocks.project.v1';

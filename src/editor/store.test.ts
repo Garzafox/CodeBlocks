@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { fibonacciProject, serializeProject, type GraphDefinition } from '../modeling';
+import {
+  fibonacciProject,
+  serializeProject,
+  type GraphDefinition,
+} from '@codeblocks/core/modeling';
 import { ProjectStore } from './store.svelte';
 
 function mainOf(store: ProjectStore): GraphDefinition {
