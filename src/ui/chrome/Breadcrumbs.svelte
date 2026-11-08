@@ -16,17 +16,43 @@
 </script>
 
 <nav class="crumbs" aria-label="Definition breadcrumbs">
-  <span class="depth-glyph" class:deep={crumbs.length > 1} title="Drill-in depth: {crumbs.length}">
+  <span
+    class="depth-glyph"
+    class:deep={crumbs.length > 1}
+    title="Drill-in depth: {crumbs.length}"
+  >
     <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true">
-      <rect x="1.5" y="5.5" width="9" height="9" rx="2" fill="none" stroke="currentColor" stroke-width="1.4" />
-      <path d="M5.5 3h7a2 2 0 0 1 2 2v7" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+      <rect
+        x="1.5"
+        y="5.5"
+        width="9"
+        height="9"
+        rx="2"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+      />
+      <path
+        d="M5.5 3h7a2 2 0 0 1 2 2v7"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linecap="round"
+      />
     </svg>
   </span>
 
   {#each crumbs as crumb, i (i)}
     {#if i > 0}
       <svg class="chevron" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true">
-        <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
+        <path
+          d="M6 3.5 10.5 8 6 12.5"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.6"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
       </svg>
     {/if}
     <button
@@ -77,7 +103,9 @@
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 160px;
-    transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out);
+    transition:
+      background var(--dur-fast) var(--ease-out),
+      color var(--dur-fast) var(--ease-out);
   }
   .crumb:hover {
     background: var(--bg-hover);

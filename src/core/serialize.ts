@@ -45,11 +45,3 @@ export function loadFromLocalStorage(): Project | null {
     return null;
   }
 }
-
-export function clearLocalStorage(): void {
-  try {
-    localStorage.removeItem(STORAGE_KEY);
-  } catch {
-    // ignore
-  }
-}

@@ -21,7 +21,6 @@ import {
   type DefinitionIndex,
   type EdgeId,
   type GraphDefinition,
-  type GraphNode,
   type LiteralType,
   type NodeId,
   type PortId,
@@ -173,16 +172,33 @@ export class ProjectStore {
     return id;
   }
 
-  addLiteralNode(type: LiteralType, value: unknown, x: number, y: number): NodeId | undefined {
+  addLiteralNode(
+    type: LiteralType,
+    value: unknown,
+    x: number,
+    y: number,
+  ): NodeId | undefined {
     const body = this.editableBody();
     if (!body) return undefined;
     const id = newNodeId();
-    body.nodes.push({ id, kind: 'literal', literalType: type, literalValue: value, x, y });
+    body.nodes.push({
+      id,
+      kind: 'literal',
+      literalType: type,
+      literalValue: value,
+      x,
+      y,
+    });
     this.touch();
     return id;
   }
 
-  addInputNode(name: string, declaredType: string, x: number, y: number): NodeId | undefined {
+  addInputNode(
+    name: string,
+    declaredType: string,
+    x: number,
+    y: number,
+  ): NodeId | undefined {
     const body = this.editableBody();
     if (!body) return undefined;
     const used = new Set(
@@ -301,7 +317,14 @@ export class ProjectStore {
       category: 'Project',
       body: {
         nodes: [
-          { id: newNodeId(), kind: 'input', portName: 'x', declaredType: 'number', x: 80, y: 160 },
+          {
+            id: newNodeId(),
+            kind: 'input',
+            portName: 'x',
+            declaredType: 'number',
+            x: 80,
+            y: 160,
+          },
           { id: newNodeId(), kind: 'output', x: 560, y: 160 },
         ],
         edges: [],
@@ -393,11 +416,20 @@ export class ProjectStore {
     this.replayCodeLine = null;
   }
 
-  setPortValue(defId: DefinitionId, nodeId: NodeId, portId: PortId, snapshot: ValueSnapshot) {
+  setPortValue(
+    defId: DefinitionId,
+    nodeId: NodeId,
+    portId: PortId,
+    snapshot: ValueSnapshot,
+  ) {
     this.debug.portValues[`${defId}:${nodeId}:${portId}`] = snapshot;
   }
 
-  portValue(defId: DefinitionId, nodeId: NodeId, portId: PortId = OUT_PORT): ValueSnapshot | undefined {
+  portValue(
+    defId: DefinitionId,
+    nodeId: NodeId,
+    portId: PortId = OUT_PORT,
+  ): ValueSnapshot | undefined {
     return this.debug.portValues[`${defId}:${nodeId}:${portId}`];
   }
 }

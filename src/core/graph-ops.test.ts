@@ -12,8 +12,7 @@ import type { Definition, DefinitionIndex, GraphNode, Project } from './types';
 
 function indexFor(project: Project): DefinitionIndex {
   return {
-    get: (id) =>
-      project.definitions[id] ?? libraryDefinitions.find((d) => d.id === id),
+    get: (id) => project.definitions[id] ?? libraryDefinitions.find((d) => d.id === id),
     all: () => [...Object.values(project.definitions), ...libraryDefinitions],
   };
 }
@@ -26,9 +25,13 @@ function caller(id: string, callees: string[]): Definition {
     name: id,
     origin: 'user',
     body: {
-      nodes: callees.map(
-        (defId, i): GraphNode => ({ id: `n_${i}`, kind: 'call', defId, x: 0, y: i }),
-      ),
+      nodes: callees.map((defId, i): GraphNode => ({
+        id: `n_${i}`,
+        kind: 'call',
+        defId,
+        x: 0,
+        y: i,
+      })),
       edges: [],
     },
   };
@@ -97,7 +100,8 @@ describe('bodies stay acyclic', () => {
     // Recursion lives in the call graph; node edges must remain a DAG so
     // topoSort can order emission.
     const project = fibonacciProject();
-    const body = (project.definitions['def_fib'] as { body: { nodes: GraphNode[] } }).body;
+    const body = (project.definitions['def_fib'] as { body: { nodes: GraphNode[] } })
+      .body;
     const index = indexFor(project);
     const problem = structuralConnectProblem(
       body as never,

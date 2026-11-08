@@ -29,8 +29,7 @@ import { snapshotValue } from './snapshot';
 const DEFAULT_MAX_DEPTH = 500;
 
 /** Shared tail for both ways runaway recursion can end. */
-export const RECURSION_HELP =
-  'check that every recursive path reaches a base case';
+export const RECURSION_HELP = 'check that every recursive path reaches a base case';
 
 /** Did the JS engine run out of stack? Matched on the message rather than the
  * error class: V8 and JavaScriptCore throw a `RangeError` reading "Maximum
@@ -80,6 +79,12 @@ interface Frame {
    * definition entered while this frame is on top (persists across repeated
    * HOF invocations under one call node). */
   lastStarted: { defId: DefinitionId; nodeId: NodeId } | null;
+}
+
+/** The chain of call-site node ids that leads to a new frame. */
+function callPathOf(parent: Frame | undefined, caller: Frame['lastStarted']): NodeId[] {
+  if (!parent) return [];
+  return caller ? [...parent.path, caller.nodeId] : parent.path;
 }
 
 export class TraceRuntime implements TraceApi {
@@ -194,23 +199,28 @@ export class TraceRuntime implements TraceApi {
       defId,
       callerNodeId: caller?.nodeId ?? null,
       callerDefId: caller?.defId ?? null,
-      path: caller && parent ? [...parent.path, caller.nodeId] : parent ? parent.path : [],
+      path: callPathOf(parent, caller),
       lastStarted: null,
     });
-    if (caller && parent) {
-      const stamp = this.nextStamp();
-      if (stamp) {
-        this.push({
-          type: 'call-enter',
-          seq: stamp.seq,
-          t: stamp.t,
-          callPath: parent.path,
-          callerNodeId: caller.nodeId,
-          callerDefId: caller.defId,
-          defId,
-        });
-      }
-    }
+    if (caller && parent) this.pushCallEnter(parent, caller, defId);
+  }
+
+  private pushCallEnter(
+    parent: Frame,
+    caller: NonNullable<Frame['lastStarted']>,
+    defId: string,
+  ): void {
+    const stamp = this.nextStamp();
+    if (!stamp) return;
+    this.push({
+      type: 'call-enter',
+      seq: stamp.seq,
+      t: stamp.t,
+      callPath: parent.path,
+      callerNodeId: caller.nodeId,
+      callerDefId: caller.defId,
+      defId,
+    });
   }
 
   exitDef(): void {

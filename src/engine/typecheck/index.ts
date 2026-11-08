@@ -79,8 +79,7 @@ class Checker {
     const host: ts.LanguageServiceHost = {
       getCompilationSettings: () => COMPILER_OPTIONS,
       getScriptFileNames: () => [...this.docs.keys(), ENV_PATH],
-      getScriptVersion: (fileName) =>
-        this.docs.get(fileName)?.version.toString() ?? '1',
+      getScriptVersion: (fileName) => this.docs.get(fileName)?.version.toString() ?? '1',
       getScriptSnapshot: (fileName) => this.snapshotFor(fileName),
       getCurrentDirectory: () => '/',
       getDefaultLibFileName: (options) => '/' + ts.getDefaultLibFileName(options),
@@ -103,88 +102,44 @@ class Checker {
       const checker = program.getTypeChecker();
       const result = emptyResult();
 
-      const pathToDefId = buildPathToDefId(spans);
-      const edgesByPath = groupEdgeSpans(spans);
-
-      // --- Diagnostics → edgeErrors / defErrors / fileDiagnostics ---------
-      for (const file of files) {
-        const fileName = '/' + file.path;
-        const diags = [
-          ...this.service.getSyntacticDiagnostics(fileName),
-          ...this.service.getSemanticDiagnostics(fileName),
-        ];
-        if (diags.length === 0) continue;
-        const fileDiags: { message: string; start: number; length: number }[] = [];
-        for (const d of diags) {
-          const message = ts.flattenDiagnosticMessageText(d.messageText, '\n');
-          const start = d.start ?? 0;
-          const length = d.length ?? 0;
-          fileDiags.push({ message, start, length });
-          if (d.category !== ts.DiagnosticCategory.Error) continue;
-          const end = start + length;
-          const owners =
-            d.start === undefined
-              ? []
-              : (edgesByPath.get(file.path) ?? []).filter((e) =>
-                  length === 0
-                    ? start >= e.start && start <= e.end
-                    : start < e.end && end > e.start,
-                );
-          if (owners.length > 0) {
-            for (const o of owners) (result.edgeErrors[o.edgeId] ??= []).push(message);
-          } else {
-            const defId =
-              pathToDefId.get(file.path) ??
-              // The entry wrapper has no node spans of its own; attribute its
-              // errors to the def generated at definitions/main.ts.
-              (file.path === 'main.ts' ? pathToDefId.get('definitions/main.ts') : undefined);
-            if (defId) (result.defErrors[defId] ??= []).push(message);
-          }
-        }
-        result.fileDiagnostics[file.path] = fileDiags;
-      }
-
-      // --- Port types ------------------------------------------------------
-      for (const [key, loc] of Object.entries(spans.outPortPositions)) {
-        try {
-          const sf = program.getSourceFile('/' + loc.path);
-          if (!sf) continue;
-          const node = findNodeAt(sf, loc.pos);
-          if (!node) continue;
-          const type = checker.getTypeAtLocation(node);
-          result.portTypes[`${key}:out`] = checker.typeToString(
-            type,
-            undefined,
-            ts.TypeFormatFlags.NoTruncation,
-          );
-        } catch {
-          // Skip this port; never throw to callers.
-        }
-      }
-      for (const [key, loc] of Object.entries(spans.callPositions)) {
-        try {
-          const sf = program.getSourceFile('/' + loc.path);
-          if (!sf) continue;
-          const node = findNodeAt(sf, loc.pos);
-          if (!node) continue;
-          let call: ts.Node | undefined = node;
-          while (call && !ts.isCallExpression(call)) call = call.parent;
-          if (!call) continue;
-          const signature = checker.getResolvedSignature(call);
-          if (!signature) continue;
-          for (const param of signature.parameters) {
-            const type = checker.getTypeOfSymbolAtLocation(param, call);
-            result.portTypes[`${key}:${param.name}`] = displayPortType(checker, type);
-          }
-        } catch {
-          // Skip this call; never throw to callers.
-        }
-      }
+      this.collectDiagnostics(files, spans, result);
+      collectOutPortTypes(program, checker, spans, result);
+      collectCallPortTypes(program, checker, spans, result);
 
       this.lastResult = result;
       return result;
     } catch {
       return this.lastResult;
+    }
+  }
+
+  /** Diagnostics → edgeErrors / defErrors / fileDiagnostics. */
+  private collectDiagnostics(
+    files: GeneratedFile[],
+    spans: SpanMap,
+    result: TypecheckResult,
+  ): void {
+    const ctx: AttributionContext = {
+      edgesByPath: groupEdgeSpans(spans),
+      pathToDefId: buildPathToDefId(spans),
+      result,
+    };
+    for (const file of files) {
+      const fileName = '/' + file.path;
+      const diags = [
+        ...this.service.getSyntacticDiagnostics(fileName),
+        ...this.service.getSemanticDiagnostics(fileName),
+      ];
+      if (diags.length === 0) continue;
+      result.fileDiagnostics[file.path] = diags.map((d) => {
+        const message = ts.flattenDiagnosticMessageText(d.messageText, '\n');
+        const start = d.start ?? 0;
+        const length = d.length ?? 0;
+        if (d.category === ts.DiagnosticCategory.Error) {
+          attributeError(d, message, file.path, ctx);
+        }
+        return { message, start, length };
+      });
     }
   }
 
@@ -323,4 +278,99 @@ export function createTypeService(): TypeService {
       return result.edgeErrors[candidateEdgeId]?.[0] ?? null;
     },
   };
+}
+
+type EdgeSpansByPath = ReturnType<typeof groupEdgeSpans>;
+
+interface AttributionContext {
+  edgesByPath: EdgeSpansByPath;
+  pathToDefId: Map<string, string>;
+  result: TypecheckResult;
+}
+
+/** The wires whose span holds the error. */
+function owningEdges(
+  d: ts.Diagnostic,
+  edges: { edgeId: string; start: number; end: number }[],
+) {
+  if (d.start === undefined) return [];
+  const start = d.start;
+  const length = d.length ?? 0;
+  const end = start + length;
+  return edges.filter((e) =>
+    length === 0 ? start >= e.start && start <= e.end : start < e.end && end > e.start,
+  );
+}
+
+/** Attach one compiler error to the wire it sits on, or else to its definition. */
+function attributeError(
+  d: ts.Diagnostic,
+  message: string,
+  path: string,
+  ctx: AttributionContext,
+): void {
+  const { edgesByPath, pathToDefId, result } = ctx;
+  const owners = owningEdges(d, edgesByPath.get(path) ?? []);
+  if (owners.length > 0) {
+    for (const o of owners) (result.edgeErrors[o.edgeId] ??= []).push(message);
+    return;
+  }
+  const defId =
+    pathToDefId.get(path) ??
+    // The entry wrapper has no node spans of its own; attribute its
+    // errors to the def generated at definitions/main.ts.
+    (path === 'main.ts' ? pathToDefId.get('definitions/main.ts') : undefined);
+  if (defId) (result.defErrors[defId] ??= []).push(message);
+}
+
+function collectOutPortTypes(
+  program: ts.Program,
+  checker: ts.TypeChecker,
+  spans: SpanMap,
+  result: TypecheckResult,
+): void {
+  for (const [key, loc] of Object.entries(spans.outPortPositions)) {
+    try {
+      const sf = program.getSourceFile('/' + loc.path);
+      const node = sf ? findNodeAt(sf, loc.pos) : undefined;
+      if (!node) continue;
+      const type = checker.getTypeAtLocation(node);
+      result.portTypes[`${key}:out`] = checker.typeToString(
+        type,
+        undefined,
+        ts.TypeFormatFlags.NoTruncation,
+      );
+    } catch {
+      // Skip this port; never throw to callers.
+    }
+  }
+}
+
+function enclosingCall(node: ts.Node): ts.CallExpression | undefined {
+  let call: ts.Node | undefined = node;
+  while (call && !ts.isCallExpression(call)) call = call.parent;
+  return call;
+}
+
+function collectCallPortTypes(
+  program: ts.Program,
+  checker: ts.TypeChecker,
+  spans: SpanMap,
+  result: TypecheckResult,
+): void {
+  for (const [key, loc] of Object.entries(spans.callPositions)) {
+    try {
+      const sf = program.getSourceFile('/' + loc.path);
+      const node = sf ? findNodeAt(sf, loc.pos) : undefined;
+      const call = node ? enclosingCall(node) : undefined;
+      const signature = call ? checker.getResolvedSignature(call) : undefined;
+      if (!call || !signature) continue;
+      for (const param of signature.parameters) {
+        const type = checker.getTypeOfSymbolAtLocation(param, call);
+        result.portTypes[`${key}:${param.name}`] = displayPortType(checker, type);
+      }
+    } catch {
+      // Skip this call; never throw to callers.
+    }
+  }
 }

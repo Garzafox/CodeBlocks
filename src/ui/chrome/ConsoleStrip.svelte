@@ -70,8 +70,21 @@
       aria-label={collapsed ? 'Expand console' : 'Collapse console'}
       aria-expanded={!collapsed}
     >
-      <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true" class:flip={collapsed}>
-        <path d="M3.5 6 8 10.5 12.5 6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" />
+      <svg
+        viewBox="0 0 16 16"
+        width="12"
+        height="12"
+        aria-hidden="true"
+        class:flip={collapsed}
+      >
+        <path
+          d="M3.5 6 8 10.5 12.5 6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.7"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
       </svg>
     </button>
 
@@ -92,7 +105,12 @@
     {/if}
 
     {#if !collapsed}
-      <button class="clear-btn" onclick={clear} disabled={rs.logs.length === 0} title="Clear logs">
+      <button
+        class="clear-btn"
+        onclick={clear}
+        disabled={rs.logs.length === 0}
+        title="Clear logs"
+      >
         Clear
       </button>
     {/if}

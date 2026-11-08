@@ -18,9 +18,7 @@ function byType<T extends TraceEvent['type']>(
   events: TraceEvent[],
   type: T,
 ): Extract<TraceEvent, { type: T }>[] {
-  return events.filter(
-    (e): e is Extract<TraceEvent, { type: T }> => e.type === type,
-  );
+  return events.filter((e): e is Extract<TraceEvent, { type: T }> => e.type === type);
 }
 
 function makeRuntime(opts: Partial<TraceRuntimeOptions> = {}): Harness {
@@ -153,9 +151,7 @@ describe('TraceRuntime', () => {
     const events = all();
 
     // One caller node, repeated enter/exit pairs — all attributed to n_map.
-    const doubleEnters = byType(events, 'call-enter').filter(
-      (e) => e.defId === 'double',
-    );
+    const doubleEnters = byType(events, 'call-enter').filter((e) => e.defId === 'double');
     expect(doubleEnters).toHaveLength(3);
     for (const e of doubleEnters) {
       expect(e).toMatchObject({
@@ -164,15 +160,11 @@ describe('TraceRuntime', () => {
         callerDefId: 'main',
       });
     }
-    const doubleExits = byType(events, 'call-exit').filter(
-      (e) => e.defId === 'double',
-    );
+    const doubleExits = byType(events, 'call-exit').filter((e) => e.defId === 'double');
     expect(doubleExits).toHaveLength(3);
 
     // Second level: inc entered from double's n_inc, one level down.
-    const incEnters = byType(events, 'call-enter').filter(
-      (e) => e.defId === 'inc',
-    );
+    const incEnters = byType(events, 'call-enter').filter((e) => e.defId === 'inc');
     expect(incEnters).toHaveLength(3);
     for (const e of incEnters) {
       expect(e).toMatchObject({
@@ -183,25 +175,19 @@ describe('TraceRuntime', () => {
     }
 
     // Node events two frames deep carry the full chain from the root.
-    const addStarts = byType(events, 'node-start').filter(
-      (e) => e.nodeId === 'n_add',
-    );
+    const addStarts = byType(events, 'node-start').filter((e) => e.nodeId === 'n_add');
     expect(addStarts).toHaveLength(3);
     for (const e of addStarts) {
       expect(e.callPath).toEqual(['n_map', 'n_inc']);
     }
 
     // Events in double's own body sit one level deep.
-    const incNodeEnds = byType(events, 'node-end').filter(
-      (e) => e.nodeId === 'n_inc',
-    );
+    const incNodeEnds = byType(events, 'node-end').filter((e) => e.nodeId === 'n_inc');
     for (const e of incNodeEnds) {
       expect(e.callPath).toEqual(['n_map']);
     }
 
-    const mapValue = byType(events, 'port-value').find(
-      (e) => e.nodeId === 'n_map',
-    );
+    const mapValue = byType(events, 'port-value').find((e) => e.nodeId === 'n_map');
     expect(mapValue).toMatchObject({
       snapshot: { preview: '[2, 3, 4]', value: [2, 3, 4] },
     });
@@ -330,11 +316,7 @@ describe('recursion depth guard', () => {
     rt.flushNow();
     const enters = byType(all(), 'call-enter');
     expect(enters).toHaveLength(3);
-    expect(enters.map((e) => e.callPath)).toEqual([
-      [],
-      ['n_rec0'],
-      ['n_rec0', 'n_rec1'],
-    ]);
+    expect(enters.map((e) => e.callPath)).toEqual([[], ['n_rec0'], ['n_rec0', 'n_rec1']]);
   });
 
   it('throws past the cap instead of overflowing the stack', () => {
@@ -351,12 +333,16 @@ describe('recursion depth guard', () => {
     // The worker rewrites these into the same advice, so a body too heavy for
     // the depth guard to catch first still explains itself.
     // V8 / JavaScriptCore.
-    expect(isStackOverflow(new RangeError('Maximum call stack size exceeded'))).toBe(true);
+    expect(isStackOverflow(new RangeError('Maximum call stack size exceeded'))).toBe(
+      true,
+    );
     // SpiderMonkey throws a Firefox-only InternalError, not a RangeError.
     expect(isStackOverflow(new Error('too much recursion'))).toBe(true);
     // The depth guard's own error is already actionable — leave it alone.
     expect(
-      isStackOverflow(new RangeError(`Maximum call depth of 500 exceeded — ${RECURSION_HELP}.`)),
+      isStackOverflow(
+        new RangeError(`Maximum call depth of 500 exceeded — ${RECURSION_HELP}.`),
+      ),
     ).toBe(false);
     expect(isStackOverflow(new Error('nope'))).toBe(false);
     expect(isStackOverflow('boom')).toBe(false);

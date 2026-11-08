@@ -8,7 +8,6 @@
     SvelteFlow,
     useSvelteFlow,
     type Connection,
-    type Edge,
     type EdgeTypes,
     type Node,
     type NodeTypes,
@@ -29,6 +28,7 @@
     PALETTE_MIME,
     type BlockFlowNode,
     type BlockNodeData,
+    type PalettePayload,
     type WireFlowEdge,
   } from './adapter';
 
@@ -206,13 +206,7 @@
     }
   }
 
-  function handleDrop(event: DragEvent) {
-    const payload = parsePalettePayload(event.dataTransfer);
-    if (!payload || !interactive) return;
-    event.preventDefault();
-    const pos = screenToFlowPosition({ x: event.clientX, y: event.clientY });
-    const x = Math.round(pos.x - 75);
-    const y = Math.round(pos.y - 16);
+  function placePayload(payload: PalettePayload, x: number, y: number) {
     switch (payload.type) {
       case 'call':
         if (payload.defId) store.addCallNode(payload.defId, x, y);
@@ -234,12 +228,25 @@
     }
   }
 
+  function handleDrop(event: DragEvent) {
+    const payload = parsePalettePayload(event.dataTransfer);
+    if (!payload || !interactive) return;
+    event.preventDefault();
+    const pos = screenToFlowPosition({ x: event.clientX, y: event.clientY });
+    placePayload(payload, Math.round(pos.x - 75), Math.round(pos.y - 16));
+  }
+
   function minimapColor(n: Node): string {
     return (n.data as BlockNodeData).tint ?? 'var(--type-unknown)';
   }
 </script>
 
-<div class="canvas-host" ondragover={handleDragOver} ondrop={handleDrop} role="presentation">
+<div
+  class="canvas-host"
+  ondragover={handleDragOver}
+  ondrop={handleDrop}
+  role="presentation"
+>
   <SvelteFlow
     bind:nodes
     bind:edges

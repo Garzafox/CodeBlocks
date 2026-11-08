@@ -1,0 +1,221 @@
+/* Shared styles for the Inspector and its sub-components.
+   Svelte scoped CSS cannot reach child components, so these rules are global
+   and sit under the .inspector class. */
+
+.inspector .head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 12px 8px;
+  border-bottom: 1px solid var(--border-panel);
+}
+
+.inspector .head-kind {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.inspector .head-id {
+  font-family: var(--font-mono);
+  font-size: var(--fs-xs);
+  color: var(--text-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.inspector .group {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border-panel);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.inspector .group:last-child {
+  border-bottom: none;
+}
+
+.inspector .lbl {
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-tertiary);
+}
+
+.inspector .mono {
+  font-family: var(--font-mono);
+}
+
+.inspector .field {
+  width: 100%;
+  border: 1px solid var(--border-panel);
+  background: var(--bg-inset);
+  border-radius: 7px;
+  padding: 5px 8px;
+  font-size: var(--fs-sm);
+  color: var(--text-primary);
+  outline: none;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.inspector .field:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.inspector .field.ro {
+  color: var(--text-secondary);
+  cursor: default;
+}
+
+.inspector .field.needed {
+  border-color: var(--warn);
+  background: var(--bg-inset);
+}
+
+.inspector .field.needed:focus {
+  border-color: var(--accent);
+}
+
+.inspector .code {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid var(--border-panel);
+  background: var(--bg-inset);
+  border-radius: 7px;
+  padding: 7px 8px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--text-primary);
+  outline: none;
+  tab-size: 2;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+.inspector .code:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.inspector .code.json {
+  min-height: 96px;
+}
+
+.inspector .code.codedef {
+  min-height: 200px;
+  white-space: pre;
+}
+
+.inspector .err-msg {
+  padding: 5px 8px;
+  border-radius: 6px;
+  background: var(--error-soft);
+  color: var(--error);
+  font-size: var(--fs-xs);
+  line-height: 1.4;
+  overflow-wrap: break-word;
+}
+
+.inspector .ok-msg {
+  color: var(--ok);
+  font-size: var(--fs-xs);
+}
+
+.inspector .hint,
+.inspector .desc {
+  margin: 0;
+  font-size: var(--fs-xs);
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.inspector .hint.warn {
+  color: var(--warn);
+  font-weight: 500;
+}
+
+.inspector .def-head {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.inspector .def-name {
+  font-size: var(--fs-md);
+  font-weight: 600;
+}
+
+.inspector .fx {
+  font-size: 10px;
+  line-height: 1;
+}
+
+.inspector .dot {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.inspector .meta-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--fs-xs);
+  color: var(--text-tertiary);
+}
+
+.inspector .sep {
+  opacity: 0.7;
+}
+
+.inspector .action {
+  align-self: flex-start;
+  border: 1px solid var(--border-panel);
+  background: var(--bg-panel-solid);
+  border-radius: 7px;
+  padding: 4px 10px;
+  font-size: var(--fs-sm);
+  font-weight: 500;
+  color: var(--accent-strong);
+  cursor: pointer;
+  transition:
+    background var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+
+.inspector .action:hover {
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+}
+
+.inspector .action.danger {
+  color: var(--error);
+}
+
+.inspector .action:disabled {
+  color: var(--text-tertiary);
+  cursor: default;
+}
+
+.inspector .action:disabled:hover {
+  background: var(--bg-panel-solid);
+  border-color: var(--border-panel);
+}
+
+.inspector .empty {
+  padding: 26px 12px;
+  text-align: center;
+  color: var(--text-tertiary);
+}
