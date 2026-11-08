@@ -16,8 +16,9 @@ const ctx = globalThis as unknown as {
   addEventListener(type: 'message', listener: (e: MessageEvent) => void): void;
 };
 
-const AsyncFunction = Object.getPrototypeOf(async function () {})
-  .constructor as new (...args: string[]) => (__t: unknown) => Promise<unknown>;
+const AsyncFunction = Object.getPrototypeOf(async function () {}).constructor as new (
+  ...args: string[]
+) => (__t: unknown) => Promise<unknown>;
 
 let running = false;
 

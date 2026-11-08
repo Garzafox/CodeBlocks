@@ -36,8 +36,7 @@ const LIB: Record<string, string> = {
   fetchJson:
     'export async function fetchJson(url: string): Promise<unknown> {\n  const res = await fetch(url);\n  if (!res.ok) throw new Error("HTTP " + res.status + " for " + url);\n  return res.json();\n}\n',
   // User code definition used by the bad-wire fixture.
-  shout:
-    'export function shout(s: string): string {\n  return s.toUpperCase();\n}\n',
+  shout: 'export function shout(s: string): string {\n  return s.toUpperCase();\n}\n',
 };
 
 function codeFile(name: string): GeneratedFile {
@@ -129,20 +128,64 @@ function seedFixture(): Fixture {
     };
   }
 
-  spans.callPositions['def_main:n_map'] = { path: mainPath, pos: at(mainContent, 'map(v_n_nums') };
-  spans.callPositions['def_main:n_sum'] = { path: mainPath, pos: at(mainContent, 'sum(v_n_map') };
-  spans.callPositions['def_main:n_log'] = { path: mainPath, pos: at(mainContent, 'log(v_n_sum') };
-  spans.callPositions['def_double:n_mul'] = { path: doublePath, pos: at(doubleContent, 'multiply(x') };
+  spans.callPositions['def_main:n_map'] = {
+    path: mainPath,
+    pos: at(mainContent, 'map(v_n_nums'),
+  };
+  spans.callPositions['def_main:n_sum'] = {
+    path: mainPath,
+    pos: at(mainContent, 'sum(v_n_map'),
+  };
+  spans.callPositions['def_main:n_log'] = {
+    path: mainPath,
+    pos: at(mainContent, 'log(v_n_sum'),
+  };
+  spans.callPositions['def_double:n_mul'] = {
+    path: doublePath,
+    pos: at(doubleContent, 'multiply(x'),
+  };
 
   const mapCall = at(mainContent, 'map(v_n_nums');
-  spans.edgeSpans['e_1'] = { path: mainPath, start: at(mainContent, 'v_n_nums', mapCall), length: 'v_n_nums'.length };
-  spans.edgeSpans['e_2'] = { path: mainPath, start: at(mainContent, 'v_n_dblref', mapCall), length: 'v_n_dblref'.length };
-  spans.edgeSpans['e_3'] = { path: mainPath, start: at(mainContent, 'v_n_map', at(mainContent, 'sum(v_n_map')), length: 'v_n_map'.length };
-  spans.edgeSpans['e_4'] = { path: mainPath, start: at(mainContent, 'v_n_sum', at(mainContent, 'log(v_n_sum')), length: 'v_n_sum'.length };
-  spans.edgeSpans['e_5'] = { path: mainPath, start: at(mainContent, 'v_n_log', at(mainContent, 'return v_n_log')), length: 'v_n_log'.length };
-  spans.edgeSpans['e_d1'] = { path: doublePath, start: at(doubleContent, 'multiply(x') + 'multiply('.length, length: 1 };
-  spans.edgeSpans['e_d2'] = { path: doublePath, start: at(doubleContent, 'v_n_two', at(doubleContent, 'multiply(x')), length: 'v_n_two'.length };
-  spans.edgeSpans['e_d3'] = { path: doublePath, start: at(doubleContent, 'v_n_mul', at(doubleContent, 'return v_n_mul')), length: 'v_n_mul'.length };
+  spans.edgeSpans['e_1'] = {
+    path: mainPath,
+    start: at(mainContent, 'v_n_nums', mapCall),
+    length: 'v_n_nums'.length,
+  };
+  spans.edgeSpans['e_2'] = {
+    path: mainPath,
+    start: at(mainContent, 'v_n_dblref', mapCall),
+    length: 'v_n_dblref'.length,
+  };
+  spans.edgeSpans['e_3'] = {
+    path: mainPath,
+    start: at(mainContent, 'v_n_map', at(mainContent, 'sum(v_n_map')),
+    length: 'v_n_map'.length,
+  };
+  spans.edgeSpans['e_4'] = {
+    path: mainPath,
+    start: at(mainContent, 'v_n_sum', at(mainContent, 'log(v_n_sum')),
+    length: 'v_n_sum'.length,
+  };
+  spans.edgeSpans['e_5'] = {
+    path: mainPath,
+    start: at(mainContent, 'v_n_log', at(mainContent, 'return v_n_log')),
+    length: 'v_n_log'.length,
+  };
+  spans.edgeSpans['e_d1'] = {
+    path: doublePath,
+    start: at(doubleContent, 'multiply(x') + 'multiply('.length,
+    length: 1,
+  };
+  spans.edgeSpans['e_d2'] = {
+    path: doublePath,
+    start: at(doubleContent, 'v_n_two', at(doubleContent, 'multiply(x')),
+    length: 'v_n_two'.length,
+  };
+  spans.edgeSpans['e_d3'] = {
+    path: doublePath,
+    start: at(doubleContent, 'v_n_mul', at(doubleContent, 'return v_n_mul')),
+    length: 'v_n_mul'.length,
+  };
 
   return { files, spans };
 }
@@ -166,9 +209,18 @@ function shoutFixture(literalText: string): Fixture {
     codeFile('shout'),
   ];
   const spans = emptySpans();
-  spans.outPortPositions['def_main:n_lit'] = { path: mainPath, pos: declPos(mainContent, 'n_lit') };
-  spans.outPortPositions['def_main:n_shout'] = { path: mainPath, pos: declPos(mainContent, 'n_shout') };
-  spans.callPositions['def_main:n_shout'] = { path: mainPath, pos: at(mainContent, 'shout(v_n_lit') };
+  spans.outPortPositions['def_main:n_lit'] = {
+    path: mainPath,
+    pos: declPos(mainContent, 'n_lit'),
+  };
+  spans.outPortPositions['def_main:n_shout'] = {
+    path: mainPath,
+    pos: declPos(mainContent, 'n_shout'),
+  };
+  spans.callPositions['def_main:n_shout'] = {
+    path: mainPath,
+    pos: at(mainContent, 'shout(v_n_lit'),
+  };
   spans.edgeSpans['e_bad'] = {
     path: mainPath,
     start: at(mainContent, 'v_n_lit', at(mainContent, 'shout(v_n_lit')),
@@ -206,13 +258,31 @@ function selectFixture(): Fixture {
   ];
   const spans = emptySpans();
   for (const id of ['n_one', 'n_two', 'n_am', 'n_bm', 'n_gt', 'n_sel']) {
-    spans.outPortPositions[`def_main:${id}`] = { path: mainPath, pos: declPos(mainContent, id) };
+    spans.outPortPositions[`def_main:${id}`] = {
+      path: mainPath,
+      pos: declPos(mainContent, id),
+    };
   }
-  spans.callPositions['def_main:n_sel'] = { path: mainPath, pos: at(mainContent, 'select(v_n_gt') };
+  spans.callPositions['def_main:n_sel'] = {
+    path: mainPath,
+    pos: at(mainContent, 'select(v_n_gt'),
+  };
   const selCall = at(mainContent, 'select(v_n_gt');
-  spans.edgeSpans['e_cond'] = { path: mainPath, start: at(mainContent, 'v_n_gt', selCall), length: 'v_n_gt'.length };
-  spans.edgeSpans['e_then'] = { path: mainPath, start: at(mainContent, '(v_n_am)', selCall) + 1, length: 'v_n_am'.length };
-  spans.edgeSpans['e_else'] = { path: mainPath, start: at(mainContent, '(v_n_bm)', selCall) + 1, length: 'v_n_bm'.length };
+  spans.edgeSpans['e_cond'] = {
+    path: mainPath,
+    start: at(mainContent, 'v_n_gt', selCall),
+    length: 'v_n_gt'.length,
+  };
+  spans.edgeSpans['e_then'] = {
+    path: mainPath,
+    start: at(mainContent, '(v_n_am)', selCall) + 1,
+    length: 'v_n_am'.length,
+  };
+  spans.edgeSpans['e_else'] = {
+    path: mainPath,
+    start: at(mainContent, '(v_n_bm)', selCall) + 1,
+    length: 'v_n_bm'.length,
+  };
   return { files, spans };
 }
 
@@ -234,9 +304,18 @@ function unwiredFixture(): Fixture {
     codeFile('add'),
   ];
   const spans = emptySpans();
-  spans.outPortPositions['def_main:n_one'] = { path: mainPath, pos: declPos(mainContent, 'n_one') };
-  spans.outPortPositions['def_main:n_add'] = { path: mainPath, pos: declPos(mainContent, 'n_add') };
-  spans.callPositions['def_main:n_add'] = { path: mainPath, pos: at(mainContent, 'add(v_n_one') };
+  spans.outPortPositions['def_main:n_one'] = {
+    path: mainPath,
+    pos: declPos(mainContent, 'n_one'),
+  };
+  spans.outPortPositions['def_main:n_add'] = {
+    path: mainPath,
+    pos: declPos(mainContent, 'n_add'),
+  };
+  spans.callPositions['def_main:n_add'] = {
+    path: mainPath,
+    pos: at(mainContent, 'add(v_n_one'),
+  };
   spans.edgeSpans['e_u1'] = {
     path: mainPath,
     start: at(mainContent, 'v_n_one', at(mainContent, 'add(v_n_one')),
@@ -277,14 +356,25 @@ function asyncFixture(): Fixture {
   ];
   const spans = emptySpans();
   for (const id of ['n_sum', 'n_delay', 'n_json', 'n_log']) {
-    spans.outPortPositions[`def_main:${id}`] = { path: mainPath, pos: declPos(mainContent, id) };
+    spans.outPortPositions[`def_main:${id}`] = {
+      path: mainPath,
+      pos: declPos(mainContent, id),
+    };
   }
-  spans.callPositions['def_main:n_delay'] = { path: mainPath, pos: at(mainContent, 'delay(v_n_sum') };
-  spans.callPositions['def_main:n_json'] = { path: mainPath, pos: at(mainContent, 'fetchJson(v_n_url') };
+  spans.callPositions['def_main:n_delay'] = {
+    path: mainPath,
+    pos: at(mainContent, 'delay(v_n_sum'),
+  };
+  spans.callPositions['def_main:n_json'] = {
+    path: mainPath,
+    pos: at(mainContent, 'fetchJson(v_n_url'),
+  };
   return { files, spans };
 }
 
-function allDiagnostics(fileDiagnostics: Record<string, { message: string }[]>): string[] {
+function allDiagnostics(
+  fileDiagnostics: Record<string, { message: string }[]>,
+): string[] {
   return Object.values(fileDiagnostics)
     .flat()
     .map((d) => d.message);
@@ -306,7 +396,9 @@ describe('typecheck service', () => {
     expect(r.portTypes['def_main:n_map:out']).toBe('number[]');
     // Resolved-signature input-port types.
     expect(r.portTypes['def_main:n_map:items']).toBe('number[]');
-    expect(r.portTypes['def_main:n_map:fn']).toBe('(item: number, index: number) => number');
+    expect(r.portTypes['def_main:n_map:fn']).toBe(
+      '(item: number, index: number) => number',
+    );
     // Other out ports.
     expect(r.portTypes['def_main:n_nums:out']).toBe('number[]');
     expect(r.portTypes['def_main:n_dblref:out']).toBe('(x: number) => number');
@@ -361,19 +453,23 @@ describe('typecheck service', () => {
     expect(r.portTypes['def_main:n_add:b']).toBe('number');
   });
 
-  it('async entry + env surface (setTimeout/fetch/console) typechecks clean', OPTS, () => {
-    const svc = createTypeService();
-    const { files, spans } = asyncFixture();
-    const r = svc.update(files, spans);
+  it(
+    'async entry + env surface (setTimeout/fetch/console) typechecks clean',
+    OPTS,
+    () => {
+      const svc = createTypeService();
+      const { files, spans } = asyncFixture();
+      const r = svc.update(files, spans);
 
-    expect(r.edgeErrors).toEqual({});
-    expect(r.defErrors).toEqual({});
-    expect(allDiagnostics(r.fileDiagnostics)).toEqual([]);
-    // Await unwraps: the out port shows T, not Promise<T>.
-    expect(r.portTypes['def_main:n_delay:out']).toBe('number');
-    expect(r.portTypes['def_main:n_json:out']).toBe('unknown');
-    expect(r.portTypes['def_main:n_delay:ms']).toBe('number');
-  });
+      expect(r.edgeErrors).toEqual({});
+      expect(r.defErrors).toEqual({});
+      expect(allDiagnostics(r.fileDiagnostics)).toEqual([]);
+      // Await unwraps: the out port shows T, not Promise<T>.
+      expect(r.portTypes['def_main:n_delay:out']).toBe('number');
+      expect(r.portTypes['def_main:n_json:out']).toBe('unknown');
+      expect(r.portTypes['def_main:n_delay:ms']).toBe('number');
+    },
+  );
 
   it('checkCandidate: invalid → message, valid → null, update state intact', OPTS, () => {
     const svc = createTypeService();
@@ -421,8 +517,7 @@ describe('typecheck service', () => {
 describe('recursive definitions', () => {
   function generateFor(project: Project) {
     const index: DefinitionIndex = {
-      get: (id) =>
-        project.definitions[id] ?? libraryDefinitions.find((d) => d.id === id),
+      get: (id) => project.definitions[id] ?? libraryDefinitions.find((d) => d.id === id),
       all: () => [...Object.values(project.definitions), ...libraryDefinitions],
     };
     return generate(project, index);
@@ -459,13 +554,28 @@ describe('recursive definitions', () => {
           origin: 'user',
           body: {
             nodes: [
-              { id: 'n_v', kind: 'literal', literalType: 'number', literalValue: 3, x: 0, y: 0 },
+              {
+                id: 'n_v',
+                kind: 'literal',
+                literalType: 'number',
+                literalValue: 3,
+                x: 0,
+                y: 0,
+              },
               { id: 'n_c', kind: 'call', defId: 'def_cd', x: 10, y: 0 },
               { id: 'n_out', kind: 'output', x: 20, y: 0 },
             ],
             edges: [
-              { id: 'e_1', from: { node: 'n_v', port: 'out' }, to: { node: 'n_c', port: 'n' } },
-              { id: 'e_2', from: { node: 'n_c', port: 'out' }, to: { node: 'n_out', port: 'in' } },
+              {
+                id: 'e_1',
+                from: { node: 'n_v', port: 'out' },
+                to: { node: 'n_c', port: 'n' },
+              },
+              {
+                id: 'e_2',
+                from: { node: 'n_c', port: 'out' },
+                to: { node: 'n_out', port: 'in' },
+              },
             ],
           },
         },
@@ -477,9 +587,30 @@ describe('recursive definitions', () => {
           returnType,
           body: {
             nodes: [
-              { id: 'n_n', kind: 'input', portName: 'n', declaredType: 'number', x: 0, y: 0 },
-              { id: 'n_zero', kind: 'literal', literalType: 'number', literalValue: 0, x: 0, y: 10 },
-              { id: 'n_one', kind: 'literal', literalType: 'number', literalValue: 1, x: 0, y: 20 },
+              {
+                id: 'n_n',
+                kind: 'input',
+                portName: 'n',
+                declaredType: 'number',
+                x: 0,
+                y: 0,
+              },
+              {
+                id: 'n_zero',
+                kind: 'literal',
+                literalType: 'number',
+                literalValue: 0,
+                x: 0,
+                y: 10,
+              },
+              {
+                id: 'n_one',
+                kind: 'literal',
+                literalType: 'number',
+                literalValue: 1,
+                x: 0,
+                y: 20,
+              },
               { id: 'n_le', kind: 'call', defId: 'lib.lessOrEqual', x: 10, y: 0 },
               { id: 'n_dec', kind: 'call', defId: 'lib.subtract', x: 10, y: 20 },
               { id: 'n_rec', kind: 'call', defId: 'def_cd', x: 20, y: 20 },
@@ -487,15 +618,51 @@ describe('recursive definitions', () => {
               { id: 'n_out', kind: 'output', x: 40, y: 0 },
             ],
             edges: [
-              { id: 'e_1', from: { node: 'n_n', port: 'out' }, to: { node: 'n_le', port: 'a' } },
-              { id: 'e_2', from: { node: 'n_zero', port: 'out' }, to: { node: 'n_le', port: 'b' } },
-              { id: 'e_3', from: { node: 'n_n', port: 'out' }, to: { node: 'n_dec', port: 'a' } },
-              { id: 'e_4', from: { node: 'n_one', port: 'out' }, to: { node: 'n_dec', port: 'b' } },
-              { id: 'e_5', from: { node: 'n_dec', port: 'out' }, to: { node: 'n_rec', port: 'n' } },
-              { id: 'e_6', from: { node: 'n_le', port: 'out' }, to: { node: 'n_sel', port: 'condition' } },
-              { id: 'e_7', from: { node: 'n_zero', port: 'out' }, to: { node: 'n_sel', port: 'then' } },
-              { id: 'e_8', from: { node: 'n_rec', port: 'out' }, to: { node: 'n_sel', port: 'otherwise' } },
-              { id: 'e_9', from: { node: 'n_sel', port: 'out' }, to: { node: 'n_out', port: 'in' } },
+              {
+                id: 'e_1',
+                from: { node: 'n_n', port: 'out' },
+                to: { node: 'n_le', port: 'a' },
+              },
+              {
+                id: 'e_2',
+                from: { node: 'n_zero', port: 'out' },
+                to: { node: 'n_le', port: 'b' },
+              },
+              {
+                id: 'e_3',
+                from: { node: 'n_n', port: 'out' },
+                to: { node: 'n_dec', port: 'a' },
+              },
+              {
+                id: 'e_4',
+                from: { node: 'n_one', port: 'out' },
+                to: { node: 'n_dec', port: 'b' },
+              },
+              {
+                id: 'e_5',
+                from: { node: 'n_dec', port: 'out' },
+                to: { node: 'n_rec', port: 'n' },
+              },
+              {
+                id: 'e_6',
+                from: { node: 'n_le', port: 'out' },
+                to: { node: 'n_sel', port: 'condition' },
+              },
+              {
+                id: 'e_7',
+                from: { node: 'n_zero', port: 'out' },
+                to: { node: 'n_sel', port: 'then' },
+              },
+              {
+                id: 'e_8',
+                from: { node: 'n_rec', port: 'out' },
+                to: { node: 'n_sel', port: 'otherwise' },
+              },
+              {
+                id: 'e_9',
+                from: { node: 'n_sel', port: 'out' },
+                to: { node: 'n_out', port: 'in' },
+              },
             ],
           },
         },
@@ -511,9 +678,9 @@ describe('recursive definitions', () => {
 
   it('typechecks clean once that definition declares its return type', OPTS, () => {
     const gen = generateFor(countdownProject('number'));
-    expect(gen.files.find((f) => f.path === 'definitions/countdown.ts')?.content).toContain(
-      'export function countdown(n: number): number {',
-    );
+    expect(
+      gen.files.find((f) => f.path === 'definitions/countdown.ts')?.content,
+    ).toContain('export function countdown(n: number): number {');
     const r = createTypeService().update(gen.files, gen.spans);
     expect(allDiagnostics(r.fileDiagnostics)).toEqual([]);
     expect(r.defErrors).toEqual({});

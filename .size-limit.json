@@ -1,0 +1,20 @@
+[
+  {
+    "name": "app script",
+    "path": "dist/assets/index-*.js",
+    "limit": "1.75 MB",
+    "gzip": true
+  },
+  {
+    "name": "app styles",
+    "path": "dist/assets/index-*.css",
+    "limit": "12 kB",
+    "gzip": true
+  },
+  {
+    "name": "run worker",
+    "path": "dist/assets/worker-*.js",
+    "limit": "4 kB",
+    "gzip": true
+  }
+]

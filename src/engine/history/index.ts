@@ -73,6 +73,30 @@ export function estimateSize(run: RunRecord): number {
   }
 }
 
+/** Walk oldest → newest by startedAt, deleting unpinned records until
+ * `excess` are gone (or only pinned runs remain). */
+function deleteOldestUnpinned(store: IDBObjectStore, excess: number): Promise<void> {
+  let remaining = excess;
+  return new Promise<void>((resolve, reject) => {
+    const cursorReq = store.index(STARTED_AT_INDEX).openCursor();
+    cursorReq.onerror = () =>
+      reject(cursorReq.error ?? new Error('IndexedDB cursor failed'));
+    cursorReq.onsuccess = () => {
+      const cursor = cursorReq.result;
+      if (!cursor || remaining <= 0) {
+        resolve();
+        return;
+      }
+      const record = cursor.value as RunRecord;
+      if (!record.pinned) {
+        cursor.delete();
+        remaining -= 1;
+      }
+      cursor.continue();
+    };
+  });
+}
+
 // --- factory ----------------------------------------------------------------
 
 export function createRunHistory(): RunHistory {
@@ -85,29 +109,8 @@ export function createRunHistory(): RunHistory {
       const store = tx.objectStore(STORE);
       store.put(run);
       const total = await request(store.count());
-      let excess = total - MAX_RUNS;
-      if (excess > 0) {
-        // Walk oldest → newest by startedAt, deleting unpinned records until
-        // the store is back under the cap (or only pinned runs remain).
-        await new Promise<void>((resolve, reject) => {
-          const cursorReq = store.index(STARTED_AT_INDEX).openCursor();
-          cursorReq.onerror = () =>
-            reject(cursorReq.error ?? new Error('IndexedDB cursor failed'));
-          cursorReq.onsuccess = () => {
-            const cursor = cursorReq.result;
-            if (!cursor || excess <= 0) {
-              resolve();
-              return;
-            }
-            const record = cursor.value as RunRecord;
-            if (!record.pinned) {
-              cursor.delete();
-              excess -= 1;
-            }
-            cursor.continue();
-          };
-        });
-      }
+      const excess = total - MAX_RUNS;
+      if (excess > 0) await deleteOldestUnpinned(store, excess);
       await complete(tx);
     },
 

@@ -13,7 +13,6 @@ import type {
   DefinitionId,
   DefinitionIndex,
   GraphBody,
-  GraphEdge,
   GraphNode,
   NodeId,
   PortId,
@@ -25,25 +24,8 @@ export function nodeById(body: GraphBody, id: NodeId): GraphNode | undefined {
   return body.nodes.find((n) => n.id === id);
 }
 
-/** Incoming edge per input port (an input port accepts at most one wire). */
-export function incomingEdge(
-  body: GraphBody,
-  node: NodeId,
-  port: PortId,
-): GraphEdge | undefined {
-  return body.edges.find((e) => e.to.node === node && e.to.port === port);
-}
-
-export function outgoingEdges(body: GraphBody, node: NodeId): GraphEdge[] {
-  return body.edges.filter((e) => e.from.node === node);
-}
-
 /** Would adding from→to create a cycle? (DFS from `to` looking for `from`.) */
-export function wouldCreateCycle(
-  body: GraphBody,
-  from: NodeId,
-  to: NodeId,
-): boolean {
+export function wouldCreateCycle(body: GraphBody, from: NodeId, to: NodeId): boolean {
   if (from === to) return true;
   const adj = new Map<NodeId, NodeId[]>();
   for (const e of body.edges) {
@@ -64,12 +46,7 @@ export function wouldCreateCycle(
 }
 
 export type ConnectProblem =
-  | 'missing-node'
-  | 'missing-port'
-  | 'cycle'
-  | 'self'
-  | 'not-an-output'
-  | 'not-an-input';
+  'missing-node' | 'missing-port' | 'cycle' | 'self' | 'not-an-output' | 'not-an-input';
 
 /** Structural validation only — type validation is the type service's job.
  * Replacing an existing wire on the target port is allowed (the store swaps
@@ -92,18 +69,31 @@ export function structuralConnectProblem(
   return null;
 }
 
-/** Topological order over the body's nodes (Kahn). Edges are the only
- * dependencies. Throws if a cycle exists (invariant violation — the store
- * never lets one in). Ties break by y then id for deterministic codegen. */
-export function topoSort(body: GraphBody): GraphNode[] {
+const byPosition = (a: GraphNode, b: GraphNode): number =>
+  a.y - b.y || a.x - b.x || a.id.localeCompare(b.id);
+
+/** Insert `node` into the position-sorted `ready` queue. */
+function insertByPosition(ready: GraphNode[], node: GraphNode): void {
+  const i = ready.findIndex((r) => byPosition(node, r) < 0);
+  if (i === -1) ready.push(node);
+  else ready.splice(i, 0, node);
+}
+
+function countIncomingEdges(body: GraphBody): Map<NodeId, number> {
   const indegree = new Map<NodeId, number>();
   for (const n of body.nodes) indegree.set(n.id, 0);
   for (const e of body.edges) {
     if (!indegree.has(e.to.node) || !indegree.has(e.from.node)) continue;
     indegree.set(e.to.node, (indegree.get(e.to.node) ?? 0) + 1);
   }
-  const byPosition = (a: GraphNode, b: GraphNode) =>
-    a.y - b.y || a.x - b.x || a.id.localeCompare(b.id);
+  return indegree;
+}
+
+/** Topological order over the body's nodes (Kahn). Edges are the only
+ * dependencies. Throws if a cycle exists (invariant violation — the store
+ * never lets one in). Ties break by y then id for deterministic codegen. */
+export function topoSort(body: GraphBody): GraphNode[] {
+  const indegree = countIncomingEdges(body);
   const ready = body.nodes.filter((n) => indegree.get(n.id) === 0).sort(byPosition);
   const out: GraphNode[] = [];
   const nodeMap = new Map(body.nodes.map((n) => [n.id, n]));
@@ -114,15 +104,8 @@ export function topoSort(body: GraphBody): GraphNode[] {
       if (e.from.node !== n.id) continue;
       const d = (indegree.get(e.to.node) ?? 0) - 1;
       indegree.set(e.to.node, d);
-      if (d === 0) {
-        const target = nodeMap.get(e.to.node);
-        if (target) {
-          // Insert keeping deterministic order.
-          const i = ready.findIndex((r) => byPosition(target, r) < 0);
-          if (i === -1) ready.push(target);
-          else ready.splice(i, 0, target);
-        }
-      }
+      const target = d === 0 ? nodeMap.get(e.to.node) : undefined;
+      if (target) insertByPosition(ready, target);
     }
   }
   if (out.length !== body.nodes.length) {

@@ -3,17 +3,11 @@ import { generate } from './index';
 import { seedProject } from '../../core/seed';
 import { fibonacciProject } from '../../core/examples';
 import { libraryDefinitions } from '../../library';
-import type {
-  Definition,
-  DefinitionIndex,
-  GraphBody,
-  Project,
-} from '../../core/types';
+import type { Definition, DefinitionIndex, GraphBody, Project } from '../../core/types';
 
 function indexFor(project: Project): DefinitionIndex {
   return {
-    get: (id) =>
-      project.definitions[id] ?? libraryDefinitions.find((d) => d.id === id),
+    get: (id) => project.definitions[id] ?? libraryDefinitions.find((d) => d.id === id),
     all: () => [...Object.values(project.definitions), ...libraryDefinitions],
   };
 }
@@ -136,21 +130,69 @@ describe('lazy select scoping', () => {
   // otherwise-branch; both must be emitted inside their thunks.
   const body: GraphBody = {
     nodes: [
-      { id: 'n_cond', kind: 'literal', literalType: 'boolean', literalValue: true, x: 0, y: 0 },
-      { id: 'n_x', kind: 'literal', literalType: 'number', literalValue: 41, x: 0, y: 10 },
-      { id: 'n_one', kind: 'literal', literalType: 'number', literalValue: 1, x: 0, y: 20 },
+      {
+        id: 'n_cond',
+        kind: 'literal',
+        literalType: 'boolean',
+        literalValue: true,
+        x: 0,
+        y: 0,
+      },
+      {
+        id: 'n_x',
+        kind: 'literal',
+        literalType: 'number',
+        literalValue: 41,
+        x: 0,
+        y: 10,
+      },
+      {
+        id: 'n_one',
+        kind: 'literal',
+        literalType: 'number',
+        literalValue: 1,
+        x: 0,
+        y: 20,
+      },
       { id: 'n_add', kind: 'call', defId: 'lib.add', x: 10, y: 10 },
-      { id: 'n_zero', kind: 'literal', literalType: 'number', literalValue: 0, x: 0, y: 30 },
+      {
+        id: 'n_zero',
+        kind: 'literal',
+        literalType: 'number',
+        literalValue: 0,
+        x: 0,
+        y: 30,
+      },
       { id: 'n_sel', kind: 'call', defId: 'lib.select', x: 20, y: 20 },
       { id: 'n_out', kind: 'output', x: 30, y: 20 },
     ],
     edges: [
       { id: 'e_a', from: { node: 'n_x', port: 'out' }, to: { node: 'n_add', port: 'a' } },
-      { id: 'e_b', from: { node: 'n_one', port: 'out' }, to: { node: 'n_add', port: 'b' } },
-      { id: 'e_c', from: { node: 'n_cond', port: 'out' }, to: { node: 'n_sel', port: 'condition' } },
-      { id: 'e_t', from: { node: 'n_add', port: 'out' }, to: { node: 'n_sel', port: 'then' } },
-      { id: 'e_o', from: { node: 'n_zero', port: 'out' }, to: { node: 'n_sel', port: 'otherwise' } },
-      { id: 'e_r', from: { node: 'n_sel', port: 'out' }, to: { node: 'n_out', port: 'in' } },
+      {
+        id: 'e_b',
+        from: { node: 'n_one', port: 'out' },
+        to: { node: 'n_add', port: 'b' },
+      },
+      {
+        id: 'e_c',
+        from: { node: 'n_cond', port: 'out' },
+        to: { node: 'n_sel', port: 'condition' },
+      },
+      {
+        id: 'e_t',
+        from: { node: 'n_add', port: 'out' },
+        to: { node: 'n_sel', port: 'then' },
+      },
+      {
+        id: 'e_o',
+        from: { node: 'n_zero', port: 'out' },
+        to: { node: 'n_sel', port: 'otherwise' },
+      },
+      {
+        id: 'e_r',
+        from: { node: 'n_sel', port: 'out' },
+        to: { node: 'n_out', port: 'in' },
+      },
     ],
   };
   const project = projectWith(body);
@@ -160,7 +202,8 @@ describe('lazy select scoping', () => {
   it('emits branch-only nodes inside their thunks', () => {
     expect(main).toContain('const v_n_add = add(v_n_x, v_n_one);');
     // add's const lives inside the then-thunk…
-    const thunk = /select\(v_n_cond, \(\) => \{\n([\s\S]*?)\n\s*return v_n_add;\n\s*\}, /.exec(main);
+    const thunk =
+      /select\(v_n_cond, \(\) => \{\n([\s\S]*?)\n\s*return v_n_add;\n\s*\}, /.exec(main);
     expect(thunk, `no lazy thunk in:\n${main}`).not.toBeNull();
     expect(thunk![1]).toContain('const v_n_add =');
     // …and NOT in the root body before select. Same for every node that only
@@ -177,7 +220,11 @@ describe('lazy select scoping', () => {
     // second consumer at root: make x ALSO the otherwise value.
     const shared: GraphBody = JSON.parse(JSON.stringify(body));
     shared.edges = shared.edges.filter((e) => e.id !== 'e_o');
-    shared.edges.push({ id: 'e_o2', from: { node: 'n_x', port: 'out' }, to: { node: 'n_sel', port: 'otherwise' } });
+    shared.edges.push({
+      id: 'e_o2',
+      from: { node: 'n_x', port: 'out' },
+      to: { node: 'n_sel', port: 'otherwise' },
+    });
     shared.nodes = shared.nodes.filter((n) => n.id !== 'n_zero');
     const p2 = projectWith(shared);
     const r2 = generate(p2, indexFor(p2));
@@ -204,14 +251,33 @@ describe('async propagation', () => {
   const body: GraphBody = {
     nodes: [
       { id: 'n_v', kind: 'literal', literalType: 'number', literalValue: 7, x: 0, y: 0 },
-      { id: 'n_ms', kind: 'literal', literalType: 'number', literalValue: 5, x: 0, y: 10 },
+      {
+        id: 'n_ms',
+        kind: 'literal',
+        literalType: 'number',
+        literalValue: 5,
+        x: 0,
+        y: 10,
+      },
       { id: 'n_delay', kind: 'call', defId: 'lib.delay', x: 10, y: 0 },
       { id: 'n_out', kind: 'output', x: 20, y: 0 },
     ],
     edges: [
-      { id: 'e_1', from: { node: 'n_v', port: 'out' }, to: { node: 'n_delay', port: 'value' } },
-      { id: 'e_2', from: { node: 'n_ms', port: 'out' }, to: { node: 'n_delay', port: 'ms' } },
-      { id: 'e_3', from: { node: 'n_delay', port: 'out' }, to: { node: 'n_out', port: 'in' } },
+      {
+        id: 'e_1',
+        from: { node: 'n_v', port: 'out' },
+        to: { node: 'n_delay', port: 'value' },
+      },
+      {
+        id: 'e_2',
+        from: { node: 'n_ms', port: 'out' },
+        to: { node: 'n_delay', port: 'ms' },
+      },
+      {
+        id: 'e_3',
+        from: { node: 'n_delay', port: 'out' },
+        to: { node: 'n_out', port: 'in' },
+      },
     ],
   };
   const project = projectWith(body);
@@ -228,21 +294,73 @@ describe('async propagation', () => {
   it('hoists async calls out of lazy branches', () => {
     const lazyAsync: GraphBody = {
       nodes: [
-        { id: 'n_cond', kind: 'literal', literalType: 'boolean', literalValue: false, x: 0, y: 0 },
-        { id: 'n_v', kind: 'literal', literalType: 'number', literalValue: 7, x: 0, y: 5 },
-        { id: 'n_ms', kind: 'literal', literalType: 'number', literalValue: 5, x: 0, y: 10 },
+        {
+          id: 'n_cond',
+          kind: 'literal',
+          literalType: 'boolean',
+          literalValue: false,
+          x: 0,
+          y: 0,
+        },
+        {
+          id: 'n_v',
+          kind: 'literal',
+          literalType: 'number',
+          literalValue: 7,
+          x: 0,
+          y: 5,
+        },
+        {
+          id: 'n_ms',
+          kind: 'literal',
+          literalType: 'number',
+          literalValue: 5,
+          x: 0,
+          y: 10,
+        },
         { id: 'n_delay', kind: 'call', defId: 'lib.delay', x: 10, y: 0 },
-        { id: 'n_zero', kind: 'literal', literalType: 'number', literalValue: 0, x: 0, y: 20 },
+        {
+          id: 'n_zero',
+          kind: 'literal',
+          literalType: 'number',
+          literalValue: 0,
+          x: 0,
+          y: 20,
+        },
         { id: 'n_sel', kind: 'call', defId: 'lib.select', x: 20, y: 0 },
         { id: 'n_out', kind: 'output', x: 30, y: 0 },
       ],
       edges: [
-        { id: 'e_1', from: { node: 'n_v', port: 'out' }, to: { node: 'n_delay', port: 'value' } },
-        { id: 'e_2', from: { node: 'n_ms', port: 'out' }, to: { node: 'n_delay', port: 'ms' } },
-        { id: 'e_c', from: { node: 'n_cond', port: 'out' }, to: { node: 'n_sel', port: 'condition' } },
-        { id: 'e_t', from: { node: 'n_delay', port: 'out' }, to: { node: 'n_sel', port: 'then' } },
-        { id: 'e_o', from: { node: 'n_zero', port: 'out' }, to: { node: 'n_sel', port: 'otherwise' } },
-        { id: 'e_r', from: { node: 'n_sel', port: 'out' }, to: { node: 'n_out', port: 'in' } },
+        {
+          id: 'e_1',
+          from: { node: 'n_v', port: 'out' },
+          to: { node: 'n_delay', port: 'value' },
+        },
+        {
+          id: 'e_2',
+          from: { node: 'n_ms', port: 'out' },
+          to: { node: 'n_delay', port: 'ms' },
+        },
+        {
+          id: 'e_c',
+          from: { node: 'n_cond', port: 'out' },
+          to: { node: 'n_sel', port: 'condition' },
+        },
+        {
+          id: 'e_t',
+          from: { node: 'n_delay', port: 'out' },
+          to: { node: 'n_sel', port: 'then' },
+        },
+        {
+          id: 'e_o',
+          from: { node: 'n_zero', port: 'out' },
+          to: { node: 'n_sel', port: 'otherwise' },
+        },
+        {
+          id: 'e_r',
+          from: { node: 'n_sel', port: 'out' },
+          to: { node: 'n_out', port: 'in' },
+        },
       ],
     };
     const p = projectWith(lazyAsync);
@@ -259,13 +377,28 @@ describe('problems', () => {
   it('flags unwired required inputs and emits undefined', () => {
     const body: GraphBody = {
       nodes: [
-        { id: 'n_a', kind: 'literal', literalType: 'number', literalValue: 1, x: 0, y: 0 },
+        {
+          id: 'n_a',
+          kind: 'literal',
+          literalType: 'number',
+          literalValue: 1,
+          x: 0,
+          y: 0,
+        },
         { id: 'n_add', kind: 'call', defId: 'lib.add', x: 10, y: 0 },
         { id: 'n_out', kind: 'output', x: 20, y: 0 },
       ],
       edges: [
-        { id: 'e_1', from: { node: 'n_a', port: 'out' }, to: { node: 'n_add', port: 'a' } },
-        { id: 'e_2', from: { node: 'n_add', port: 'out' }, to: { node: 'n_out', port: 'in' } },
+        {
+          id: 'e_1',
+          from: { node: 'n_a', port: 'out' },
+          to: { node: 'n_add', port: 'a' },
+        },
+        {
+          id: 'e_2',
+          from: { node: 'n_add', port: 'out' },
+          to: { node: 'n_out', port: 'in' },
+        },
       ],
     };
     const p = projectWith(body);
@@ -296,11 +429,17 @@ describe('problems', () => {
         { id: 'n_out', kind: 'output', x: 10, y: 0 },
       ],
       edges: [
-        { id: 'e_1', from: { node: 'n_c', port: 'out' }, to: { node: 'n_out', port: 'in' } },
+        {
+          id: 'e_1',
+          from: { node: 'n_c', port: 'out' },
+          to: { node: 'n_out', port: 'in' },
+        },
       ],
     });
     const r = generate(p, indexFor(p));
-    expect(fileOf(r, 'definitions/main.ts').content).toContain('const v_n_c = undefined;');
+    expect(fileOf(r, 'definitions/main.ts').content).toContain(
+      'const v_n_c = undefined;',
+    );
     expect(r.problems.some((x) => x.message === 'Unknown definition')).toBe(true);
   });
 });
@@ -317,13 +456,28 @@ describe('user code definitions', () => {
     const p = projectWith(
       {
         nodes: [
-          { id: 'n_v', kind: 'literal', literalType: 'number', literalValue: 3, x: 0, y: 0 },
+          {
+            id: 'n_v',
+            kind: 'literal',
+            literalType: 'number',
+            literalValue: 3,
+            x: 0,
+            y: 0,
+          },
           { id: 'n_sq', kind: 'call', defId: 'def_sq', x: 10, y: 0 },
           { id: 'n_out', kind: 'output', x: 20, y: 0 },
         ],
         edges: [
-          { id: 'e_1', from: { node: 'n_v', port: 'out' }, to: { node: 'n_sq', port: 'x' } },
-          { id: 'e_2', from: { node: 'n_sq', port: 'out' }, to: { node: 'n_out', port: 'in' } },
+          {
+            id: 'e_1',
+            from: { node: 'n_v', port: 'out' },
+            to: { node: 'n_sq', port: 'x' },
+          },
+          {
+            id: 'e_2',
+            from: { node: 'n_sq', port: 'out' },
+            to: { node: 'n_out', port: 'in' },
+          },
         ],
       },
       [square],
@@ -335,7 +489,10 @@ describe('user code definitions', () => {
     expect(r.bundle).toContain('function square(x: number): number {');
     expect(r.bundle).not.toContain('export function square');
     // Unreachable-from-entry user defs still get files.
-    const p2 = projectWith({ nodes: [{ id: 'n_out', kind: 'output', x: 0, y: 0 }], edges: [] }, [square]);
+    const p2 = projectWith(
+      { nodes: [{ id: 'n_out', kind: 'output', x: 0, y: 0 }], edges: [] },
+      [square],
+    );
     const r2 = generate(p2, indexFor(p2));
     expect(r2.files.some((f) => f.path === 'definitions/square.ts')).toBe(true);
   });
@@ -357,10 +514,7 @@ describe('recursion', () => {
   it('keeps both recursive calls inside the lazy branch', () => {
     // This is what makes the base case able to stop the recursion: nothing in
     // the `otherwise` thunk runs unless the condition selects it.
-    const thunk = fib().slice(
-      fib().indexOf('() => {'),
-      fib().indexOf('return v_n_add;'),
-    );
+    const thunk = fib().slice(fib().indexOf('() => {'), fib().indexOf('return v_n_add;'));
     expect(thunk).toContain('fib(v_n_sub1)');
     expect(thunk).toContain('fib(v_n_sub2)');
     expect(fib()).toContain('select(v_n_base, () => n, () => {');
@@ -397,9 +551,30 @@ describe('recursion', () => {
       body: {
         nodes: [
           { id: 'n_n', kind: 'input', portName: 'n', declaredType: 'number', x: 0, y: 0 },
-          { id: 'n_zero', kind: 'literal', literalType: 'number', literalValue: 0, x: 0, y: 10 },
-          { id: 'n_one', kind: 'literal', literalType: 'number', literalValue: 1, x: 0, y: 20 },
-          { id: 'n_base', kind: 'literal', literalType: 'boolean', literalValue: base, x: 0, y: 30 },
+          {
+            id: 'n_zero',
+            kind: 'literal',
+            literalType: 'number',
+            literalValue: 0,
+            x: 0,
+            y: 10,
+          },
+          {
+            id: 'n_one',
+            kind: 'literal',
+            literalType: 'number',
+            literalValue: 1,
+            x: 0,
+            y: 20,
+          },
+          {
+            id: 'n_base',
+            kind: 'literal',
+            literalType: 'boolean',
+            literalValue: base,
+            x: 0,
+            y: 30,
+          },
           { id: 'n_eq', kind: 'call', defId: 'lib.equals', x: 10, y: 0 },
           { id: 'n_dec', kind: 'call', defId: 'lib.subtract', x: 10, y: 20 },
           { id: 'n_rec', kind: 'call', defId: `def_${other}`, x: 20, y: 20 },
@@ -407,28 +582,79 @@ describe('recursion', () => {
           { id: 'n_out', kind: 'output', x: 40, y: 0 },
         ],
         edges: [
-          { id: 'e_1', from: { node: 'n_n', port: 'out' }, to: { node: 'n_eq', port: 'a' } },
-          { id: 'e_2', from: { node: 'n_zero', port: 'out' }, to: { node: 'n_eq', port: 'b' } },
-          { id: 'e_3', from: { node: 'n_n', port: 'out' }, to: { node: 'n_dec', port: 'a' } },
-          { id: 'e_4', from: { node: 'n_one', port: 'out' }, to: { node: 'n_dec', port: 'b' } },
-          { id: 'e_5', from: { node: 'n_dec', port: 'out' }, to: { node: 'n_rec', port: 'n' } },
-          { id: 'e_6', from: { node: 'n_eq', port: 'out' }, to: { node: 'n_sel', port: 'condition' } },
-          { id: 'e_7', from: { node: 'n_base', port: 'out' }, to: { node: 'n_sel', port: 'then' } },
-          { id: 'e_8', from: { node: 'n_rec', port: 'out' }, to: { node: 'n_sel', port: 'otherwise' } },
-          { id: 'e_9', from: { node: 'n_sel', port: 'out' }, to: { node: 'n_out', port: 'in' } },
+          {
+            id: 'e_1',
+            from: { node: 'n_n', port: 'out' },
+            to: { node: 'n_eq', port: 'a' },
+          },
+          {
+            id: 'e_2',
+            from: { node: 'n_zero', port: 'out' },
+            to: { node: 'n_eq', port: 'b' },
+          },
+          {
+            id: 'e_3',
+            from: { node: 'n_n', port: 'out' },
+            to: { node: 'n_dec', port: 'a' },
+          },
+          {
+            id: 'e_4',
+            from: { node: 'n_one', port: 'out' },
+            to: { node: 'n_dec', port: 'b' },
+          },
+          {
+            id: 'e_5',
+            from: { node: 'n_dec', port: 'out' },
+            to: { node: 'n_rec', port: 'n' },
+          },
+          {
+            id: 'e_6',
+            from: { node: 'n_eq', port: 'out' },
+            to: { node: 'n_sel', port: 'condition' },
+          },
+          {
+            id: 'e_7',
+            from: { node: 'n_base', port: 'out' },
+            to: { node: 'n_sel', port: 'then' },
+          },
+          {
+            id: 'e_8',
+            from: { node: 'n_rec', port: 'out' },
+            to: { node: 'n_sel', port: 'otherwise' },
+          },
+          {
+            id: 'e_9',
+            from: { node: 'n_sel', port: 'out' },
+            to: { node: 'n_out', port: 'in' },
+          },
         ],
       },
     });
     const p = projectWith(
       {
         nodes: [
-          { id: 'n_v', kind: 'literal', literalType: 'number', literalValue: 7, x: 0, y: 0 },
+          {
+            id: 'n_v',
+            kind: 'literal',
+            literalType: 'number',
+            literalValue: 7,
+            x: 0,
+            y: 0,
+          },
           { id: 'n_c', kind: 'call', defId: 'def_isEven', x: 10, y: 0 },
           { id: 'n_out', kind: 'output', x: 20, y: 0 },
         ],
         edges: [
-          { id: 'e_1', from: { node: 'n_v', port: 'out' }, to: { node: 'n_c', port: 'n' } },
-          { id: 'e_2', from: { node: 'n_c', port: 'out' }, to: { node: 'n_out', port: 'in' } },
+          {
+            id: 'e_1',
+            from: { node: 'n_v', port: 'out' },
+            to: { node: 'n_c', port: 'n' },
+          },
+          {
+            id: 'e_2',
+            from: { node: 'n_c', port: 'out' },
+            to: { node: 'n_out', port: 'in' },
+          },
         ],
       },
       [parity('isEven', 'isOdd', true), parity('isOdd', 'isEven', false)],
@@ -454,14 +680,33 @@ describe('recursion', () => {
     if (fibDef.kind !== 'graph') throw new Error('expected a graph definition');
     // Make fib async by routing its result through `delay`.
     fibDef.body.nodes.push(
-      { id: 'n_ms', kind: 'literal', literalType: 'number', literalValue: 0, x: 1200, y: 400 },
+      {
+        id: 'n_ms',
+        kind: 'literal',
+        literalType: 'number',
+        literalValue: 0,
+        x: 1200,
+        y: 400,
+      },
       { id: 'n_delay', kind: 'call', defId: 'lib.delay', x: 1300, y: 260 },
     );
     fibDef.body.edges = fibDef.body.edges.filter((e) => e.id !== 'e_f14');
     fibDef.body.edges.push(
-      { id: 'e_d1', from: { node: 'n_sel', port: 'out' }, to: { node: 'n_delay', port: 'value' } },
-      { id: 'e_d2', from: { node: 'n_ms', port: 'out' }, to: { node: 'n_delay', port: 'ms' } },
-      { id: 'e_d3', from: { node: 'n_delay', port: 'out' }, to: { node: 'n_out', port: 'in' } },
+      {
+        id: 'e_d1',
+        from: { node: 'n_sel', port: 'out' },
+        to: { node: 'n_delay', port: 'value' },
+      },
+      {
+        id: 'e_d2',
+        from: { node: 'n_ms', port: 'out' },
+        to: { node: 'n_delay', port: 'ms' },
+      },
+      {
+        id: 'e_d3',
+        from: { node: 'n_delay', port: 'out' },
+        to: { node: 'n_out', port: 'in' },
+      },
     );
     const r = generate(p, indexFor(p));
     const content = fileOf(r, 'definitions/fib.ts').content;

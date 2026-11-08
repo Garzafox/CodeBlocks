@@ -38,8 +38,20 @@
 {#snippet drillButton()}
   <button class="drill nodrag nopan" title="Open definition" onclick={drillIn}>
     <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
-      <circle cx="5" cy="5" r="3.4" fill="none" stroke="currentColor" stroke-width="1.4" />
-      <path d="M7.6 7.6 L10.4 10.4" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+      <circle
+        cx="5"
+        cy="5"
+        r="3.4"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.4"
+      />
+      <path
+        d="M7.6 7.6 L10.4 10.4"
+        stroke="currentColor"
+        stroke-width="1.4"
+        stroke-linecap="round"
+      />
     </svg>
   </button>
 {/snippet}
@@ -68,7 +80,10 @@
       <span class="name">{data.refName ?? 'missing'}</span>
       {#if data.refIsEffect}
         <svg class="bolt" viewBox="0 0 10 12" width="9" height="11" aria-label="effect">
-          <path d="M6 0.5 L1.5 6.6 H4.3 L3.6 11.5 L8.5 5.2 H5.4 Z" fill="var(--cat-effects)" />
+          <path
+            d="M6 0.5 L1.5 6.6 H4.3 L3.6 11.5 L8.5 5.2 H5.4 Z"
+            fill="var(--cat-effects)"
+          />
         </svg>
       {/if}
       <span class="spacer"></span>
