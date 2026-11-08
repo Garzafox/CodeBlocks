@@ -9,7 +9,10 @@
  */
 
 import type { Connect, Plugin } from 'vite';
-import { FETCH_ORIGINS, FETCH_PROTOCOLS } from './src/execution/sandbox-policy';
+import {
+  FETCH_ORIGINS,
+  FETCH_PROTOCOLS,
+} from '@codeblocks/core/execution/sandbox-policy';
 
 const SELF = "'self'";
 
