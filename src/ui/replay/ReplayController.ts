@@ -254,55 +254,58 @@ export class ReplayController {
    * event drives a camera move (call-enter / call-exit). */
   private applyEvent(event: TraceEvent, animate: boolean): Promise<void> | void {
     switch (event.type) {
-      case 'node-start': {
-        const key = `${event.defId}:${event.nodeId}`;
-        if (!store.debug.activeNodes.includes(key)) store.debug.activeNodes.push(key);
-        if (!store.debug.visitedNodes.includes(key)) store.debug.visitedNodes.push(key);
-        this.syncCodeLine(event.defId, event.nodeId);
-        return;
-      }
-      case 'node-end': {
-        const key = `${event.defId}:${event.nodeId}`;
-        store.debug.activeNodes = store.debug.activeNodes.filter((k) => k !== key);
-        if (!store.debug.visitedNodes.includes(key)) store.debug.visitedNodes.push(key);
-        this.syncCodeLine(event.defId, event.nodeId);
-        return;
-      }
-      case 'port-value': {
+      case 'node-start':
+        return this.onNodeStart(event);
+      case 'node-end':
+        return this.onNodeEnd(event);
+      case 'port-value':
         store.setPortValue(event.defId, event.nodeId, event.portId, event.snapshot);
         this.syncCodeLine(event.defId, event.nodeId);
         return;
-      }
-      case 'log': {
+      case 'log':
         store.runState.logs.push({ level: event.level, parts: event.parts, t: event.t });
         return;
-      }
-      case 'error': {
-        store.runState.error = event.message;
-        if (event.defId && event.nodeId) {
-          const key = `${event.defId}:${event.nodeId}`;
-          if (!store.debug.errorNodes.includes(key)) store.debug.errorNodes.push(key);
-          this.syncCodeLine(event.defId, event.nodeId);
-        }
-        return;
-      }
-      case 'call-enter': {
-        this.syncCodeLine(event.callerDefId, event.callerNodeId);
-        if (!animate) {
-          store.setViewStack([...store.viewStack, event.defId]);
-          return;
-        }
-        return this.animateCallEnter(event);
-      }
-      case 'call-exit': {
-        if (!animate) {
-          this.popViewStack();
-          this.syncCodeLine(event.callerDefId, event.callerNodeId);
-          return;
-        }
-        return this.animateCallExit(event);
-      }
+      case 'error':
+        return this.onError(event);
+      case 'call-enter':
+        return this.onCallEnter(event, animate);
+      case 'call-exit':
+        return this.onCallExit(event, animate);
     }
+  }
+
+  private onNodeStart(event: Extract<TraceEvent, { type: 'node-start' }>): void {
+    const key = `${event.defId}:${event.nodeId}`;
+    if (!store.debug.activeNodes.includes(key)) store.debug.activeNodes.push(key);
+    if (!store.debug.visitedNodes.includes(key)) store.debug.visitedNodes.push(key);
+    this.syncCodeLine(event.defId, event.nodeId);
+  }
+
+  private onNodeEnd(event: Extract<TraceEvent, { type: 'node-end' }>): void {
+    const key = `${event.defId}:${event.nodeId}`;
+    store.debug.activeNodes = store.debug.activeNodes.filter((k) => k !== key);
+    if (!store.debug.visitedNodes.includes(key)) store.debug.visitedNodes.push(key);
+    this.syncCodeLine(event.defId, event.nodeId);
+  }
+
+  private onError(event: Extract<TraceEvent, { type: 'error' }>): void {
+    store.runState.error = event.message;
+    if (!event.defId || !event.nodeId) return;
+    const key = `${event.defId}:${event.nodeId}`;
+    if (!store.debug.errorNodes.includes(key)) store.debug.errorNodes.push(key);
+    this.syncCodeLine(event.defId, event.nodeId);
+  }
+
+  private onCallEnter(event: CallEnterEvent, animate: boolean): Promise<void> | void {
+    this.syncCodeLine(event.callerDefId, event.callerNodeId);
+    if (animate) return this.animateCallEnter(event);
+    store.setViewStack([...store.viewStack, event.defId]);
+  }
+
+  private onCallExit(event: CallExitEvent, animate: boolean): Promise<void> | void {
+    if (animate) return this.animateCallExit(event);
+    this.popViewStack();
+    this.syncCodeLine(event.callerDefId, event.callerNodeId);
   }
 
   /** Zoom onto the caller node, drill into the callee, fit its subgraph. */
