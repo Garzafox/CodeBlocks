@@ -12,16 +12,16 @@ export default defineConfig({
   test: {
     coverage: {
       provider: 'v8',
-      include: ['src/core/**', 'src/engine/**'],
+      include: ['src/modeling/**', 'src/compilation/**', 'src/execution/**'],
       exclude: ['**/*.test.ts'],
       reporter: ['text-summary'],
-      // Measured on 2026-11-07: statements 73.8, branches 82.7, functions 91.9, lines 73.8.
+      // Measured on 2026-11-08: statements 88.6, branches 88.8, functions 95.0, lines 88.6.
       // The limits sit a little below the measured values.
       thresholds: {
-        statements: 70,
-        branches: 79,
-        functions: 88,
-        lines: 70,
+        statements: 85,
+        branches: 85,
+        functions: 92,
+        lines: 85,
       },
     },
   },

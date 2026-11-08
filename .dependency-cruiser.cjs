@@ -20,26 +20,88 @@ module.exports = {
       to: { circular: true },
     },
     {
-      name: 'core-engine-no-svelte',
+      name: 'domain-no-svelte',
       severity: 'error',
       comment:
-        'src/core and src/engine must work without Svelte. They must not import svelte or @xyflow/svelte.',
-      from: { path: '^src/(core|engine)/' },
+        'Modeling, Compilation, Execution and Library must work without Svelte. They must not import svelte or @xyflow/svelte.',
+      from: { path: '^src/(modeling|compilation|execution|library)/' },
       to: { path: '^node_modules/(svelte|@xyflow/svelte)/' },
     },
+    // -----------------------------------------------------------------------
+    // Bounded contexts (ADR 0003).
+    // Compilation, Execution and Library depend on Modeling only.
+    // Editor depends on all the other contexts. No other dependency is allowed.
+    // Test files may use the Library as test data. They are not part of the shipped code.
+    // -----------------------------------------------------------------------
     {
-      name: 'core-engine-no-ui',
+      name: 'modeling-depends-on-nothing',
       severity: 'error',
-      comment: 'src/core and src/engine must not import src/ui.',
-      from: { path: '^src/(core|engine)/' },
-      to: { path: '^src/ui/' },
+      comment: 'Modeling must not import another context.',
+      from: { path: '^src/modeling/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^src/(compilation|execution|library|editor)/' },
     },
     {
-      name: 'library-no-ui',
+      name: 'compilation-depends-on-modeling-only',
       severity: 'error',
-      comment: 'src/library must not import src/ui.',
-      from: { path: '^src/library/' },
-      to: { path: '^src/ui/' },
+      comment: 'Compilation may import only Modeling.',
+      from: { path: '^src/compilation/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^src/(execution|library|editor)/' },
+    },
+    {
+      name: 'execution-depends-on-modeling-only',
+      severity: 'error',
+      comment: 'Execution may import only Modeling.',
+      from: { path: '^src/execution/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^src/(compilation|library|editor)/' },
+    },
+    {
+      name: 'library-depends-on-modeling-only',
+      severity: 'error',
+      comment: 'Library may import only Modeling.',
+      from: { path: '^src/library/', pathNot: '\\.test\\.ts$' },
+      to: { path: '^src/(compilation|execution|editor)/' },
+    },
+    {
+      name: 'domain-no-editor',
+      severity: 'error',
+      comment: 'Only the root files may import the Editor.',
+      from: { path: '^src/(modeling|compilation|execution|library)/' },
+      to: { path: '^src/editor/' },
+    },
+    {
+      name: 'public-index-only-modeling',
+      severity: 'error',
+      comment: 'Other code imports Modeling only through src/modeling/index.ts.',
+      from: { path: '^src/', pathNot: '^src/modeling/' },
+      to: { path: '^src/modeling/', pathNot: '^src/modeling/index\\.ts$' },
+    },
+    {
+      name: 'public-index-only-compilation',
+      severity: 'error',
+      comment: 'Other code imports Compilation only through src/compilation/index.ts.',
+      from: { path: '^src/', pathNot: '^src/compilation/' },
+      to: { path: '^src/compilation/', pathNot: '^src/compilation/index\\.ts$' },
+    },
+    {
+      name: 'public-index-only-execution',
+      severity: 'error',
+      comment: 'Other code imports Execution only through src/execution/index.ts.',
+      from: { path: '^src/', pathNot: '^src/execution/' },
+      to: { path: '^src/execution/', pathNot: '^src/execution/index\\.ts$' },
+    },
+    {
+      name: 'public-index-only-library',
+      severity: 'error',
+      comment: 'Other code imports Library only through src/library/index.ts.',
+      from: { path: '^src/', pathNot: '^src/library/' },
+      to: { path: '^src/library/', pathNot: '^src/library/index\\.ts$' },
+    },
+    {
+      name: 'public-index-only-editor',
+      severity: 'error',
+      comment: 'Other code imports Editor only through src/editor/index.ts.',
+      from: { path: '^src/', pathNot: '^src/editor/' },
+      to: { path: '^src/editor/', pathNot: '^src/editor/index\\.ts$' },
     },
   ],
   options: {

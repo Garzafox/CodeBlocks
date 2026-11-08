@@ -1,5 +1,5 @@
 import { def } from './define';
-import type { CodeDefinition } from '../core/types';
+import type { CodeDefinition } from '../modeling';
 
 /** Objects. */
 export const objects: CodeDefinition[] = [

@@ -29,7 +29,7 @@ Invariants:
 - `uniqueNames`: definition names are unique.
 - `entryIsMain`: the entry is a graph definition named `main`, and it has no input node.
 - `acyclic`: a body has no node cycle.
-- `oneWirePerInputPort`: an input port has at most one edge.
+- `oneEdgePerInputPort`: an input port has at most one edge.
 - `atMostOneOutput`: a body has at most one output node.
 - `edgesWellFormed`: an edge joins existing nodes, from an output port to an input port.
 - `codeHasNoBody`: only a graph definition has a body.
@@ -57,7 +57,7 @@ The code logs this error and does not retry.
 ### What the specification does not cover
 
 - The TypeScript code. The specification describes the design, not the implementation.
-- Types and the type checker. Type rules for wires belong to the type service.
+- Types and the type checker. Type rules for edges belong to the type service.
 - Code generation and the meaning of a graph.
 - The call graph between definitions. Recursion is allowed.
 - Node data: position, literal values, port names, declared types.
@@ -87,16 +87,67 @@ must report a violation. A violation shows that the search reaches the state.
 5. When you add a state variable, add it to each action. Quint requires every action to set every variable.
 6. Prove that the invariant protects the rule. Remove one precondition on purpose and run the check.
    The check must report a violation. Restore the precondition.
-7. Use short sentences in comments. Keep each file short.
+7. Change the model in `src/editor/store.model.test.ts` in the same way. Run `npm test`.
+8. Use short sentences in comments. Keep each file short.
 
 To get more confidence, increase `--max-samples` or `--max-steps` in the `spec:*` scripts for one local run.
 Do not commit limits that make the check take more than two minutes.
 
 ## Link to the code
 
-The plain model in the store's model-based test must use the same command names, preconditions
-and invariant names as `spec/model.qnt`. When the code and the specification disagree,
-change one of them in the same pull request.
+The model-based test `src/editor/store.model.test.ts` links `spec/model.qnt` to the code.
+It runs random command sequences with `fast-check` on a plain model and on the real `ProjectStore`.
+After each command, the model and the store must be equal.
+
+The plain model in the test uses the same command names, preconditions and invariant names as the specification.
+When the code and the specification disagree, change one of them in the same pull request.
+
+### How the specification maps to the store
+
+| Specification | Store |
+|---|---|
+| Definition id `0`, `1`, `2` | A definition id that the store chooses. The test keeps a map. |
+| Node id `0` to `3` | A node id that the store chooses. The test keeps a map for each definition. |
+| `addNode(d, n, kind)` | `addCallNode`, `addLiteralNode`, `addInputNode`, `addOutputNode` or `addFnRefNode` |
+| `connect(d, src, dst, port)` | `connect`, which returns an edge id or `undefined` |
+| `removeNode(d, n)` | `deleteNodes([id])` |
+| `removeEdge(d, dst, port)` | `deleteEdges([id])`. The specification identifies an edge by its target. The test finds the edge id by the target port. |
+| `addDefinition(d, name, isGraph)` | `createGraphDefinition(name)` or `createCodeDefinition(name)` |
+| A call node with the ports `a` and `b` | A call node of `lib.add` |
+| Invariants | `projectViolations` in Modeling, and the same invariants written again in the test model |
+
+The test checks four things after each command:
+
+1. The model and the store agree to accept or to reject the command.
+2. A rejected command leaves the store unchanged (the test compares the state before and after).
+3. The state of the store, seen with the abstractions above, is equal to the state of the model.
+4. The model keeps all the invariants of the specification, and the store keeps the invariants of Modeling.
+
+The test has coverage checks like the ones in the specification:
+a body reaches three edges, and the project reaches three definitions.
+
+### Preconditions that the store does not have
+
+The store makes its own ids and unique names. These preconditions of the specification have no command in the store:
+
+- A fresh node id or definition id. The test skips a command with an id that is not fresh.
+- An existing definition. The test cannot open a definition that does not exist.
+- A free definition name. The store gives a used name a number. The test runs this case
+  on the `addDefinition` command of Modeling, which rejects the used name.
+
+The test limits the number of skipped commands.
+
+### Differences that we resolved
+
+- The specification said that a new definition has an empty body. The editor creates a graph definition
+  with one input node and one output node. We changed the specification: a new graph definition has the nodes `0` (input) and `1` (output).
+  A new code definition has an empty body.
+- The editor allowed an input node in the entry. We changed the code (`addNode` rejects it).
+
+### Known gap
+
+The specification fixes the ports of a call node to `a` and `b`. In the code, the ports come from the callee.
+A change of the callee can remove a port that an edge uses. The specification does not model this (see ADR 0004).
 
 ## Consequences
 

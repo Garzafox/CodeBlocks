@@ -1,5 +1,5 @@
 import { def } from './define';
-import type { CodeDefinition } from '../core/types';
+import type { CodeDefinition } from '../modeling';
 
 /** Higher-order. */
 export const higherOrder: CodeDefinition[] = [

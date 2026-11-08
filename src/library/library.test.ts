@@ -8,7 +8,7 @@
 
 import { describe, expect, it } from 'vitest';
 import ts from 'typescript';
-import { parseCodeSignature } from '../core/ports';
+import { parseCodeSignature } from '../modeling';
 import { libraryById, libraryDefinitions } from './index';
 
 const CATEGORIES = ['Math', 'Logic', 'Strings', 'Arrays', 'Objects', 'Effects'];
