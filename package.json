@@ -9,6 +9,10 @@
     "check": "svelte-check --tsconfig ./tsconfig.app.json",
     "preview": "vite preview",
     "test": "vitest run",
+    "spec:typecheck": "quint typecheck spec/model.qnt && quint typecheck spec/run.qnt",
+    "spec:model": "quint run spec/model.qnt --main=model --invariant=allInvariants --max-samples=1500 --max-steps=20 --seed=0x4 --verbosity=1",
+    "spec:run": "quint run spec/run.qnt --main=lifecycle --invariant=allInvariants --max-samples=20000 --max-steps=30 --seed=0x4 --verbosity=1",
+    "spec:check": "npm run spec:typecheck && npm run spec:model && npm run spec:run",
     "lint": "eslint .",
     "depcruise": "depcruise src",
     "format": "prettier --write .",
@@ -21,6 +25,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@informalsystems/quint": "0.33.1",
     "@size-limit/file": "^14.3.0",
     "@sveltejs/vite-plugin-svelte": "^5.0.3",
     "@tsconfig/svelte": "^5.0.4",
