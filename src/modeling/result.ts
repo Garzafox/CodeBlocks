@@ -1,0 +1,12 @@
+/**
+ * A result is a success value or an error value.
+ * A function that can fail returns a result. It does not throw.
+ * Other contexts can reuse this type.
+ */
+
+export type Ok<T> = { readonly ok: true; readonly value: T };
+export type Err<E> = { readonly ok: false; readonly error: E };
+export type Result<T, E> = Ok<T> | Err<E>;
+
+export const ok = <T>(value: T): Ok<T> => ({ ok: true, value });
+export const err = <E>(error: E): Err<E> => ({ ok: false, error });
