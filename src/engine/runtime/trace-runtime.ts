@@ -81,6 +81,12 @@ interface Frame {
   lastStarted: { defId: DefinitionId; nodeId: NodeId } | null;
 }
 
+/** The chain of call-site node ids that leads to a new frame. */
+function callPathOf(parent: Frame | undefined, caller: Frame['lastStarted']): NodeId[] {
+  if (!parent) return [];
+  return caller ? [...parent.path, caller.nodeId] : parent.path;
+}
+
 export class TraceRuntime implements TraceApi {
   private readonly flushCb: (events: TraceEvent[]) => void;
   private readonly maxEvents: number;
@@ -193,24 +199,28 @@ export class TraceRuntime implements TraceApi {
       defId,
       callerNodeId: caller?.nodeId ?? null,
       callerDefId: caller?.defId ?? null,
-      path:
-        caller && parent ? [...parent.path, caller.nodeId] : parent ? parent.path : [],
+      path: callPathOf(parent, caller),
       lastStarted: null,
     });
-    if (caller && parent) {
-      const stamp = this.nextStamp();
-      if (stamp) {
-        this.push({
-          type: 'call-enter',
-          seq: stamp.seq,
-          t: stamp.t,
-          callPath: parent.path,
-          callerNodeId: caller.nodeId,
-          callerDefId: caller.defId,
-          defId,
-        });
-      }
-    }
+    if (caller && parent) this.pushCallEnter(parent, caller, defId);
+  }
+
+  private pushCallEnter(
+    parent: Frame,
+    caller: NonNullable<Frame['lastStarted']>,
+    defId: string,
+  ): void {
+    const stamp = this.nextStamp();
+    if (!stamp) return;
+    this.push({
+      type: 'call-enter',
+      seq: stamp.seq,
+      t: stamp.t,
+      callPath: parent.path,
+      callerNodeId: caller.nodeId,
+      callerDefId: caller.defId,
+      defId,
+    });
   }
 
   exitDef(): void {
