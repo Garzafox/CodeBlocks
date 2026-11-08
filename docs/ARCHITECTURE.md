@@ -17,7 +17,7 @@ Ownership at the bottom).
 - Graph bodies contain nodes: `call` (invoke a definition), `literal`,
   `input` (parameter), `output` (return, ≤ 1 per body), `fnref` (first-class
   function reference for map/filter/reduce). Edges connect one output port to
-  one input port; each input port holds ≤ 1 wire. Every body is a pure DAG —
+  one input port; each input port holds ≤ 1 edge. Every body is a pure DAG —
   the store guarantees no node cycles. The *call* graph between definitions
   may cycle: a definition can call itself directly or through others
   (`isRecursive` in `graph-ops.ts`). See Recursion below.
@@ -67,11 +67,11 @@ Generates deterministic TS from a project. Two artifacts from one IR walk:
   - fnref → the referenced definition's function name (bare identifier).
   - call → `name(arg1, arg2, …)` with one argument per input port, in the
     callee's parameter order:
-    - wired → `v_<sourceNode>` (source emitted earlier in an enclosing
+    - connected → `v_<sourceNode>` (source emitted earlier in an enclosing
       scope) — record the argument's span in `SpanMap.edgeSpans[edgeId]`.
-    - unwired → `undefined` (tsc then reports missing/invalid input unless
+    - unconnected → `undefined` (tsc then reports missing/invalid input unless
       the param is optional — that diagnostic maps to the *call*, reported
-      via `CodegenProblem` structurally too: emit a problem for unwired
+      via `CodegenProblem` structurally too: emit a problem for unconnected
       non-optional params if detectable, but always still emit `undefined`).
   - `input` nodes emit nothing (they're the params); references to them use
     the param name. `output` emits `return <expr>;`.
@@ -147,7 +147,7 @@ interface TraceApi {
 ### Span map
 
 Track spans while emitting display files (simple cursor bookkeeping):
-- `edgeSpans[edgeId]` → the argument expression for that wire.
+- `edgeSpans[edgeId]` → the argument expression for that edge.
 - `nodeSpans["<defId>:<nodeId>"]` → the whole const statement (or return
   statement for `output` nodes); include the 0-based `line`.
 - `outPortPositions["<defId>:<nodeId>"]` → offset of the `v_<nodeId>`
@@ -162,7 +162,7 @@ Write vitest tests (`src/compilation/codegen/*.test.ts`) covering: the seed
 project end-to-end (snapshot the emitted main/double files), lazy select
 scoping (a node feeding only `then` is emitted inside the arrow), async
 propagation (graph calling `lib.delay` becomes async + awaited + entry
-async), unwired input → `undefined` + problem, deterministic output, span
+async), unconnected input → `undefined` + problem, deterministic output, span
 correctness (slice the file content with a span and assert the text).
 
 ## Typecheck (`src/compilation/typecheck/`) — implements `TypeService`
@@ -202,9 +202,9 @@ generated display files; bump versions on change — incremental checking).
   first error on that edge or null. Perf note: callers debounce; still keep
   the scratch host incremental (reuse it across calls).
 
-Write vitest tests: number→string wire rejected with a real tsc message;
+Write vitest tests: number→string edge rejected with a real tsc message;
 generic `map` call infers `number[]` out; `select` lazy branch typing works;
-port types reported for the seed project; candidate check on a valid wire
+port types reported for the seed project; candidate check on a valid edge
 returns null. Build test inputs by calling the real codegen on small
 projects (import from `../codegen`) — that also integration-tests the pair.
 In vitest (node), `import.meta.glob` is unavailable — structure lib loading
@@ -311,7 +311,7 @@ blur, `--panel-radius`, `--panel-shadow`.
   their value inline (editable in Inspector). Input/output nodes get a
   distinct pill look. Execution states: `.active` (glow `--exec-active`),
   `.visited` (tint), error ring when typecheck/defErrors hit the node.
-- `ui/canvas/WireEdge.svelte` (custom edge): bezier; red + dashed when in
+- `ui/canvas/EdgeView.svelte` (custom edge): bezier; red + dashed when in
   `store.typecheck.edgeErrors`; after a run/replay, a small value chip at
   the midpoint showing the source port's `ValueSnapshot.preview`
   (`store.portValue(defId, edge.from.node)`).
@@ -380,7 +380,7 @@ style glyphs via inline SVG paths.
 
 ## Integration (root files — integrator only)
 
-`src/editor/orchestrator.svelte.ts` wires everything: watches `graphVersion`
+`src/editor/orchestrator.svelte.ts` connects everything: watches `graphVersion`
 (debounced 150ms) → codegen → typecheck → store updates + localStorage
 persist; implements AppActions (run pipeline: codegen → transpile →
 execute → stream events into store.debug/logs → save RunRecord → refresh

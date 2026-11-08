@@ -9,7 +9,7 @@ the browser.
   edges mean "this value flows into that input". Every function body is a
   pure DAG.
 - **Real TypeScript types** — the embedded `typescript` compiler decides
-  every port type and whether a wire is allowed (assignability).
+  every port type and whether an edge is allowed (assignability).
 - **Nested reusable definitions** — Figma-style components: define a
   function as a subgraph once, drop instances anywhere, drill in with the
   magnifier, edit-the-definition-updates-all-instances.

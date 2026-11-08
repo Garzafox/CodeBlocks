@@ -66,7 +66,7 @@ module model {
     not(reachable(body.edges, dst).contains(src)),
   }
 
-  pure def withoutWire(body: Body, dst: int, port: str): Set[Edge] =
+  pure def withoutEdge(body: Body, dst: int, port: str): Set[Edge] =
     body.edges.filter(e => not(e.dst == dst and e.port == port))
 
   // ---------------------------------------------------------------------------
@@ -98,7 +98,7 @@ module model {
       df.isGraph,
       connectOk(df.body, src, dst, port),
       defs' = defs.set(d, { ...df, body: { ...df.body,
-        edges: withoutWire(df.body, dst, port).union(Set({ src: src, dst: dst, port: port })) } }),
+        edges: withoutEdge(df.body, dst, port).union(Set({ src: src, dst: dst, port: port })) } }),
     }
   }
 
@@ -122,7 +122,7 @@ module model {
       defs.keys().contains(d),
       df.isGraph,
       df.body.edges.exists(e => e.dst == dst and e.port == port),
-      defs' = defs.set(d, { ...df, body: { ...df.body, edges: withoutWire(df.body, dst, port) } }),
+      defs' = defs.set(d, { ...df, body: { ...df.body, edges: withoutEdge(df.body, dst, port) } }),
     }
   }
 
@@ -162,7 +162,7 @@ module model {
         not(reachable(defs.get(d).body.edges, n).contains(n))))
 
   // Graph: each input port has at most one edge.
-  val oneWirePerInputPort: bool =
+  val oneEdgePerInputPort: bool =
     defs.keys().forall(d =>
       defs.get(d).body.edges.forall(e1 =>
         defs.get(d).body.edges.forall(e2 =>
@@ -192,7 +192,7 @@ module model {
     uniqueNames,
     entryIsMain,
     acyclic,
-    oneWirePerInputPort,
+    oneEdgePerInputPort,
     atMostOneOutput,
     edgesWellFormed,
     codeHasNoBody,

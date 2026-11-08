@@ -29,7 +29,7 @@ Invariants:
 - `uniqueNames`: definition names are unique.
 - `entryIsMain`: the entry is a graph definition named `main`, and it has no input node.
 - `acyclic`: a body has no node cycle.
-- `oneWirePerInputPort`: an input port has at most one edge.
+- `oneEdgePerInputPort`: an input port has at most one edge.
 - `atMostOneOutput`: a body has at most one output node.
 - `edgesWellFormed`: an edge joins existing nodes, from an output port to an input port.
 - `codeHasNoBody`: only a graph definition has a body.
@@ -57,7 +57,7 @@ The code logs this error and does not retry.
 ### What the specification does not cover
 
 - The TypeScript code. The specification describes the design, not the implementation.
-- Types and the type checker. Type rules for wires belong to the type service.
+- Types and the type checker. Type rules for edges belong to the type service.
 - Code generation and the meaning of a graph.
 - The call graph between definitions. Recursion is allowed.
 - Node data: position, literal values, port names, declared types.
