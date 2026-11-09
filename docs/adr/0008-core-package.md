@@ -1,6 +1,6 @@
 # 8. The engine is the package @codeblocks/core
 
-Status: accepted. Amends ADR 0003, 0005 and 0006: the paths of the engine folders changed.
+Status: accepted. Amends ADR 0003, 0005 and 0006: the paths of the engine folders changed. Amended by ADR 0009: the package becomes `@codemap/core`, with the Codemap contexts.
 
 ## Context
 

@@ -16,12 +16,16 @@ A snapshot holds no areas.
 _Avoid_: graph, scan, index, model.
 
 **Node**
-One thing in a snapshot: a module, a Convex function, a table or a route.
+One thing in a snapshot: a module, an external package, a Convex function, a table or a route.
 _Avoid_: vertex, vertices, element, entity.
 
 **Module**
 One source file in the code base. A folder is never a module.
 _Avoid_: file (for the node), component (a component is one kind of UI module), package.
+
+**External package**
+An npm package or a Node built-in, for example `node:fs`, that a module imports. An external package is in no area.
+_Avoid_: dependency, library, vendor, third-party module.
 
 **Convex function**
 An exported Convex query, mutation, action or HTTP action, public or internal. It is declared in one module.
@@ -40,7 +44,7 @@ A directed dependency from one node to another node. It has one kind: import, ca
 _Avoid_: wire, connection, link, arrow, cable, dependency (for the graph object).
 
 **Import edge**
-An edge from a module to a module that it imports.
+An edge from a module to a module or an external package that it imports.
 
 **Call edge**
 An edge from a module or a Convex function to a Convex function that it references through `api` or `internal`.
@@ -138,7 +142,7 @@ The context that runs the rules on a snapshot or on a diff, and makes the diff o
 The context that shows a snapshot, a diff and the findings in the browser.
 
 **Schema**
-The shared types of the versioned JSON documents: snapshot, diff, findings and area config.
+The shared types of the versioned JSON documents: snapshot, area map, diff, findings and area config.
 
 The allowed dependencies between contexts are in ADR 0009.
 

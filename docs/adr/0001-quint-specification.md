@@ -1,6 +1,6 @@
 # 1. Quint specification of the domain rules and the run lifecycle
 
-Status: accepted
+Status: superseded by ADR 0009. Codemap has no authoring aggregates and no run lifecycle, so the Quint specs go away.
 
 ## Context
 

@@ -1,6 +1,6 @@
 # 4. Aggregates, commands and invariants
 
-Status: accepted
+Status: superseded by ADR 0009. Codemap has no aggregates, commands or invariants.
 
 ## Context
 
