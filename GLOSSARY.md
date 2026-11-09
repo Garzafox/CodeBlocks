@@ -1,169 +1,180 @@
 # Glossary
 
-This file defines the words of CodeBlocks.
+This file defines the words of Codemap.
 Use these words in code, comments, UI text and docs.
 Each entry has one definition and a list of words to avoid.
 A spell check in CI fails when the code uses one of these banned words: wire (and its forms), vertex, vertices, cable, cables and stdlib.
 For the other words to avoid, the code review checks the use (see ADR 0002).
 
-## Model
+ADR 0009 converted CodeBlocks into Codemap. The authoring terms are at the end of this file, under "Removed terms".
 
-**Project**
-The root aggregate. It holds a name, the user definitions and the entry definition.
-_Avoid_: program, document, workspace.
+## Code base structure
 
-**Definition**
-A named function in a project or in the library. It is a code definition or a graph definition.
-_Avoid_: function (for the model object), component, block definition.
-
-**Code definition**
-A definition that holds the source of one TypeScript function.
-_Avoid_: script, text node.
-
-**Graph definition**
-A definition that holds a body. It is an aggregate inside the project.
-_Avoid_: subgraph, flow.
-
-**Entry definition**
-The graph definition named `main`. It has no input node. A run starts here.
-_Avoid_: root function, main graph.
-
-**Body**
-The nodes and the edges of one graph definition. A body has no node cycle.
-_Avoid_: canvas (the canvas is only the view), diagram.
+**Snapshot**
+The nodes and the edges of one code base, taken at a git ref or at the working tree.
+A snapshot holds no areas.
+_Avoid_: graph, scan, index, model.
 
 **Node**
-One element in a body. It has a kind: call, literal, input, output or fnref.
-_Avoid_: vertex, step, operation.
+One thing in a snapshot: a module, an external package, a Convex function, a table or a route.
+_Avoid_: vertex, vertices, element, entity.
 
-**Call node**
-A node that calls a definition. Its input ports are the parameters of the callee.
-_Avoid_: instance, invocation.
+**Module**
+One source file in the code base. A folder is never a module.
+_Avoid_: file (for the node), component (a component is one kind of UI module), package.
 
-**Literal node**
-A node that holds a constant value. It has no input port.
-_Avoid_: constant node, value node.
+**External package**
+An npm package or a Node built-in, for example `node:fs`, that a module imports. An external package is in no area.
+_Avoid_: dependency, library, vendor, third-party module.
 
-**Input node**
-A node that is a parameter of the graph definition. It has no input port.
-_Avoid_: parameter node, argument node.
+**Convex function**
+An exported Convex query, mutation, action or HTTP action, public or internal. It is declared in one module.
+_Avoid_: endpoint, handler, function (alone), procedure.
 
-**Output node**
-A node that holds the return value of the graph definition. A body has at most one.
-_Avoid_: return node, result node.
+**Table**
+A Convex table that a Convex function reads or writes. A table is in no area.
+_Avoid_: collection, document (a document is one row).
 
-**Fnref node**
-A node that is a reference to a definition, used as a value. It has no input port.
-_Avoid_: function node, callback node.
-
-**Port**
-A point on a node where an edge can end. It is an input port or an output port.
-Every node, except the output node, has one output port named `out`.
-_Avoid_: pin, socket, slot.
+**Route**
+A TanStack Start file route: a URL path, declared in one module.
+_Avoid_: page, screen, URL.
 
 **Edge**
-A directed link from the output port of one node to the input port of another node.
-An input port has at most one edge. The target port identifies the edge in the specification.
-_Avoid_: wire, connection, link, arrow, cable.
+A directed dependency from one node to another node. It has one kind: import, call, read or write.
+_Avoid_: wire, connection, link, arrow, cable, dependency (for the graph object).
 
-**Lazy port**
-An input port of a code definition that takes a thunk. Only the taken branch runs.
-_Avoid_: deferred port, thunk port.
+**Import edge**
+An edge from a module to a module or an external package that it imports.
 
-**Recursion**
-A definition that calls itself, directly or through other definitions.
-The call graph can have a cycle. A body never has one.
-_Avoid_: loop (a loop is not possible in a body).
+**Call edge**
+An edge from a module or a Convex function to a Convex function that it references through `api` or `internal`.
+_Avoid_: invocation, request.
 
-## Libraries
+**Read edge**
+An edge from a Convex function or a module to a table that it reads.
 
-**Library**
-The built-in code definitions. They have the origin `library` and the id prefix `lib.`.
-_Avoid_: standard library, stdlib, built-ins.
+**Write edge**
+An edge from a Convex function or a module to a table that it inserts, patches, replaces or deletes.
 
-## Compilation
+**Extractor**
+The part of Analysis that reads the code of one framework into nodes and edges, for example the Convex extractor and the TanStack extractor.
+_Avoid_: adapter (an adapter implements a service port), plugin, parser.
 
-**Generated file**
-A TypeScript file that codegen makes from a project. It is read-only.
-_Avoid_: output file, compiled file.
+## Areas
 
-**Span map**
-A table that maps nodes and edges to places in the generated files.
-_Avoid_: source map (a source map is a different thing).
+**Area**
+A named group of modules. A name with `/` puts the area in an area group.
+_Avoid_: layer, folder, cluster, domain, package.
 
-## Execution
+**Area group**
+The areas whose names start with the same prefix and `/`. For example, `convex/billing` is in the area group `convex`.
+_Avoid_: super-area, parent area, namespace.
 
-**Run**
-One execution of the entry definition in a worker. It ends with one status:
-`ok`, `error`, `cancelled` or `timeout`.
-_Avoid_: job, session, execution (for one run).
+**Area config**
+The file in the code base that maps globs of module paths to area names, in order.
+_Avoid_: area map (the area map is the result).
 
-**Trace**
-The ordered list of trace events that one run produces.
-_Avoid_: log (a log is one kind of trace event), recording.
+**Default area**
+The area that Codemap gives to a module that no glob of the area config matches. It comes from the folder path of the module.
+_Avoid_: heuristic area, fallback area.
 
-**Trace event**
-One record in a trace, for example `node-start`, `port-value` or `log`.
-_Avoid_: message, signal.
+**Area map**
+The area of each module, from the area config and the default areas.
+One diff, one list of findings and one view use one area map.
+_Avoid_: layout, partition, area config (the config is the input).
 
-**Run history**
-The saved run records. It keeps at most 20 unpinned runs.
-_Avoid_: run log, archive.
+## Comparison
 
-**Replay**
-The playback of a saved run on the canvas. It uses the project snapshot of that run.
-_Avoid_: rerun, re-execution (a replay does not run code).
+**Base**
+The older snapshot of a diff.
+_Avoid_: before, old, left.
 
-## Aggregates and rules
+**Head**
+The newer snapshot of a diff. It can be the working tree.
+_Avoid_: after, new, right.
 
-**Aggregate**
-A group of objects with one root. Only the root changes the group. The project and the graph definition are aggregates.
-_Avoid_: entity group, module.
+**Diff**
+The structural difference between the base and the head, under the area map of the head.
+_Avoid_: delta, change set, comparison (Comparison is the context).
 
-**Command**
-A function in Modeling that changes an aggregate. It returns a result: the new aggregate or a domain error.
-_Avoid_: mutation, action (an action is an Editor term).
+**Identity**
+The link between a node of the base and a node of the head that are the same thing.
+_Avoid_: match, mapping.
 
-**Domain error**
-The error value that a command returns when it rejects a change. A rejected command leaves the aggregate unchanged.
-_Avoid_: exception.
+**Move**
+A node that keeps its identity from the base to the head, but has a new path or a new module.
+_Avoid_: rename (a rename is one kind of move), relocation.
 
-**Invariant**
-A rule that is true for each valid aggregate. The list is in ADR 0004.
-_Avoid_: constraint, validation rule.
+**Area move**
+A move that puts a module in a different area of the area map.
+_Avoid_: area change, area rename.
+
+**Shim**
+A module at the old path of a move that only re-exports the new path. Only a diff can find a shim.
+_Avoid_: barrel (a barrel re-exports many modules on purpose and is never a shim), alias, stub.
+
+## Findings
+
+**Rule**
+A deterministic check of a snapshot or of a diff, for example `hub`, `area-cycle`, `scattered-writes` or `shim`.
+_Avoid_: lint, check (alone), heuristic, policy.
+
+**Finding**
+One problem that a rule reports at one node or one group of nodes. It has a score, and no severity level.
+_Avoid_: issue (an issue is a GitHub issue), warning, smell, violation, problem.
+
+**Score**
+The number that tells how large a finding is, for example the number of areas that import a hub.
+_Avoid_: severity, weight, rank.
 
 ## Contexts
 
-**Modeling**
-The context that owns the project, the definitions, the bodies and the rules of the graph.
+**Analysis**
+The context that takes a snapshot, runs the extractors and makes the area map.
 
-**Compilation**
-The context that turns a project into TypeScript and gives the types of the ports and edges.
+**Comparison**
+The context that finds the identity of nodes across two snapshots and makes the diff.
 
-**Execution**
-The context that runs the code in a worker, records the trace and keeps the run history.
+**Findings**
+The context that runs the rules on a snapshot or on a diff, and makes the diff of findings.
 
-**Editor**
-The context that shows the project: canvas, panels, replay and the reactive store.
+**Viewer**
+The context that shows a snapshot, a diff and the findings in the browser.
 
-The allowed dependencies between contexts are in ADR 0003.
+**Schema**
+The shared types of the versioned JSON documents: snapshot, area map, diff, findings and area config.
+
+The allowed dependencies between contexts are in ADR 0009.
 
 ## Infrastructure
 
 **Service port**
-An interface that the domain uses to reach infrastructure, for example `RunHistory`. It uses domain terms only.
-In this glossary, "port" alone means a node port.
+An interface that the domain uses to reach infrastructure. It uses domain terms only.
 _Avoid_: gateway, repository, driver.
 
 **Adapter**
-The class that implements a service port with one technology, for example `IndexedDbRunHistory`.
+The class that implements a service port with one technology.
 It lives in an `adapters/` folder and converts library errors to error values.
-_Avoid_: driver, wrapper, provider.
+_Avoid_: driver, wrapper, provider, extractor (an extractor reads framework code).
 
 **Fake**
-An in-memory implementation of a service port, for tests, for example `InMemoryRunHistory`.
+An in-memory implementation of a service port, for tests.
 _Avoid_: mock, stub (a fake has real behavior).
 
 **Composition root**
-The one file that creates the adapters and connects them: `src/main.ts`.
+The one file that creates the adapters and connects them.
 _Avoid_: bootstrap, container.
+
+## Removed terms
+
+ADR 0009 removed the authoring features. Do not use these terms for Codemap.
+Old issues, commits and ADRs 0001, 0003, 0004 and 0007 still use them.
+
+- **Project**, **Definition**, **Code definition**, **Graph definition**, **Entry definition**, **Body**: the authoring model.
+- **Call node**, **Literal node**, **Input node**, **Output node**, **Fnref node**, **Port**, **Lazy port**: the parts of a body. "Node" now has the Codemap meaning.
+- **Recursion**: a property of the authoring call graph.
+- **Library**: the built-in code definitions.
+- **Generated file**, **Span map**: the outputs of codegen.
+- **Run**, **Trace**, **Trace event**, **Run history**, **Replay**: the execution of a project.
+- **Aggregate**, **Command**, **Domain error**, **Invariant**: the rules of ADR 0004.
+- **Modeling**, **Compilation**, **Execution**, **Editor**: the contexts of ADR 0003.

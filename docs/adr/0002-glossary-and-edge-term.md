@@ -1,6 +1,6 @@
 # 2. A glossary, and the term "edge"
 
-Status: accepted
+Status: accepted. Amended by ADR 0009: "edge" now names a Codemap edge between two nodes. The glossary holds the Codemap terms.
 
 ## Context
 

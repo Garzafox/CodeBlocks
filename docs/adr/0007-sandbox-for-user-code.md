@@ -1,6 +1,6 @@
 # 7. Sandbox for the code of the user
 
-Status: accepted
+Status: superseded by ADR 0009. Codemap never runs the code of the code base that it reads.
 
 ## Context
 
