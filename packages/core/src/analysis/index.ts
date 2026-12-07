@@ -12,6 +12,8 @@ export {
 } from './snapshot';
 export type {
   RepoReader,
+  GitChanges,
+  PathChange,
   ModuleScanner,
   PortError,
   ScanInput,

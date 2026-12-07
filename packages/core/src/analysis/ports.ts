@@ -10,6 +10,16 @@ export interface PortError {
   message: string;
 }
 
+export interface PathChange {
+  from: string;
+  to: string;
+}
+
+export interface GitChanges {
+  renames: PathChange[];
+  copies: PathChange[];
+}
+
 /** Reads a code base at a git ref, without a checkout. */
 export interface RepoReader {
   resolveCommit(ref: string): Promise<Result<string, PortError>>;
@@ -19,6 +29,8 @@ export interface RepoReader {
     commit: string,
     paths: readonly string[],
   ): Promise<Result<Map<string, string>, PortError>>;
+  /** The renames and the copies from `base` to `head`. */
+  changes(base: string, head: string): Promise<Result<GitChanges, PortError>>;
 }
 
 export type ImportVia = 'static' | 'dynamic' | 'url';
