@@ -18,7 +18,8 @@
     "./analysis": "./src/analysis/index.ts",
     "./analysis/adapters": "./src/analysis/adapters/index.ts",
     "./comparison": "./src/comparison/index.ts",
-    "./testing": "./src/testing/index.ts"
+    "./testing": "./src/testing/index.ts",
+    "./testing/git-fixture": "./src/testing/git-fixture.ts"
   },
   "dependencies": {
     "fflate": "^0.8.2",

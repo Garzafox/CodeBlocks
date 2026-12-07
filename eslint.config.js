@@ -292,7 +292,7 @@ export default tseslint.config(
     },
   },
   {
-    files: ['*.config.{js,ts,cjs}', '.dependency-cruiser.cjs'],
+    files: ['*.config.{js,ts,cjs}', '.dependency-cruiser.cjs', 'packages/cli/bin/*.mjs'],
     languageOptions: { globals: globals.node },
   },
   // Keep last. It turns off rules that conflict with Prettier.
