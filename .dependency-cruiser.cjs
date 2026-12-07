@@ -57,7 +57,7 @@ module.exports = {
       severity: 'error',
       comment:
         'The package @codeblocks/core must work without Svelte. It must not import svelte or @xyflow/svelte.',
-      from: { path: '^packages/core/' },
+      from: { path: '^packages/(core|cli)/' },
       to: { path: '^node_modules/(svelte|@xyflow/svelte)/' },
     },
     {
@@ -66,6 +66,21 @@ module.exports = {
       comment: 'The package @codeblocks/core must not import the root src/ folder.',
       from: { path: '^packages/core/' },
       to: { path: '^src/' },
+    },
+    {
+      name: 'core-no-cli',
+      severity: 'error',
+      comment: 'The package @codeblocks/core must not import the command line.',
+      from: { path: '^packages/core/' },
+      to: { path: '^packages/cli/' },
+    },
+    {
+      name: 'cli-imports-core-through-exports',
+      severity: 'error',
+      comment:
+        'The command line imports @codeblocks/core only through its package name and its exports map.',
+      from: { path: '^packages/cli/' },
+      to: { path: '^packages/core/', dependencyTypes: ['local'] },
     },
     {
       name: 'app-imports-core-through-exports',
