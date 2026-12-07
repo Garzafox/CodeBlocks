@@ -18,6 +18,8 @@ export default defineConfig({
         'packages/core/src/compilation/**',
         'packages/core/src/execution/**',
         'packages/core/src/schemas/**',
+        'packages/core/src/schema/**',
+        'packages/core/src/analysis/**',
       ],
       exclude: ['**/*.test.ts'],
       reporter: ['text-summary'],

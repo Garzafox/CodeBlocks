@@ -55,7 +55,7 @@ const bodyWriteSelectors = [
 //    .dependency-cruiser.cjs.
 // 3. Write the adapter in an `adapters/` folder, and create it in `src/main.ts`.
 // Only `adapters/` folders may then import the package.
-const infrastructurePackages = ['typescript', 'fflate'];
+const infrastructurePackages = ['typescript', 'fflate', 'node:child_process'];
 // UI libraries. Only the Editor may import them.
 const uiPackages = ['@xyflow/svelte', 'shiki', 'svelte'];
 
@@ -102,7 +102,16 @@ const syntaxFor = (ctx, { withThrow }) => [
 ];
 
 // The engine contexts are in the package @codeblocks/core (ADR 0008). The Editor is in the app.
-const contextNames = ['modeling', 'compilation', 'execution', 'library', 'editor'];
+const contextNames = [
+  'modeling',
+  'compilation',
+  'execution',
+  'library',
+  'schema',
+  'analysis',
+  'comparison',
+  'editor',
+];
 const contextRoot = (ctx) =>
   ctx === 'editor' ? 'src/editor' : `packages/core/src/${ctx}`;
 const infrastructureBlocks = contextNames.flatMap((ctx) => {
@@ -200,6 +209,14 @@ export default tseslint.config(
   },
   ...infrastructureBlocks,
   {
+    // The Schema context (ADR 0009). It uses the schema library and no infrastructure.
+    files: ['packages/core/src/schema/**'],
+    ignores: ['packages/core/src/schema/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': ['error', restrictImports(infraGroup, uiGroup)],
+    },
+  },
+  {
     // The boundary schemas. They use the schema library, and nothing else outside Modeling.
     files: ['packages/core/src/schemas/**'],
     ignores: ['packages/core/src/schemas/**/*.test.ts'],
@@ -239,6 +256,19 @@ export default tseslint.config(
         restrictImports(infraGroup, uiGroup, schemaGroup),
       ],
       'no-restricted-syntax': ['error', ...runeSelectors, ...bodyWriteSelectors],
+    },
+  },
+  {
+    files: ['packages/core/src/testing/git-fixture.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        restrictImports(
+          { packages: ['typescript', 'fflate'], message: infraImportMessage },
+          uiGroup,
+          schemaGroup,
+        ),
+      ],
     },
   },
   {
