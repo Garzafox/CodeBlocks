@@ -1,0 +1,21 @@
+{
+  "name": "@codemap/tanstack",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The TanStack Start extractor of Codemap. It reads file routes into route nodes.",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@codeblocks/core": "*",
+    "typescript": "^5.7.3"
+  },
+  "devDependencies": {
+    "@codemap/convex": "*"
+  },
+  "scripts": {
+    "check": "tsc --noEmit -p tsconfig.json"
+  }
+}

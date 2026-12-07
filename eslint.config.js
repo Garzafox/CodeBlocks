@@ -179,8 +179,8 @@ export default tseslint.config(
   },
   {
     // The extractor packages (ADR 0009). They read the program of the compiler, so they may import typescript.
-    files: ['packages/convex/src/**/*.ts'],
-    ignores: ['packages/convex/src/**/*.test.ts'],
+    files: ['packages/{convex,tanstack}/src/**/*.ts'],
+    ignores: ['packages/{convex,tanstack}/src/**/*.test.ts'],
     rules: {
       'no-restricted-imports': ['error', restrictImports(uiGroup, schemaGroup)],
       'no-restricted-globals': ['error', ...infraGlobals],

@@ -12,6 +12,7 @@ export default defineConfig({
         'packages/core/src/analysis/**',
         'packages/core/src/comparison/**',
         'packages/convex/src/**',
+        'packages/tanstack/src/**',
         'packages/cli/src/**',
       ],
       exclude: ['**/*.test.ts'],
