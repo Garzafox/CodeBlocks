@@ -12,7 +12,7 @@
     "tsx": "^4.20.0"
   },
   "devDependencies": {
-    "typescript": "^5.7.3"
+    "typescript": "^7.0.2"
   },
   "scripts": {
     "check": "tsc --noEmit -p tsconfig.json"
