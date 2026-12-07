@@ -28,3 +28,15 @@ export {
   type AreaConfig,
   type AreaMap,
 } from './area';
+export {
+  diffSchema,
+  parseDiff,
+  type AreaChange,
+  type AreaEdge,
+  type AreaEdgeChange,
+  type AreaMove,
+  type Diff,
+  type ExternalChange,
+  type ModuleMove,
+  type MoveGroup,
+} from './diff';

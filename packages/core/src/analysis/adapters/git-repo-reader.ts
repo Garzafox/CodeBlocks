@@ -2,7 +2,7 @@
 
 import { spawn } from 'node:child_process';
 import { err, ok, type Result } from '../../schema';
-import type { PortError, RepoReader } from '../ports';
+import type { GitChanges, PathChange, PortError, RepoReader } from '../ports';
 
 const MAX_OUTPUT_BYTES = 1 << 30;
 
@@ -57,6 +57,22 @@ function parseBatch(output: Buffer, paths: readonly string[]): Map<string, strin
   return files;
 }
 
+/** Parses `git diff --name-status -z`. A rename or a copy has a status, a source and a target. */
+function parseChanges(output: string): GitChanges {
+  const parts = output.split('\0');
+  const changes: GitChanges = { renames: [], copies: [] };
+  for (let i = 0; i < parts.length - 1;) {
+    const status = parts[i];
+    const isMove = status.startsWith('R') || status.startsWith('C');
+    if (isMove) {
+      const change: PathChange = { from: parts[i + 1], to: parts[i + 2] };
+      (status.startsWith('R') ? changes.renames : changes.copies).push(change);
+    }
+    i += isMove ? 3 : 2;
+  }
+  return changes;
+}
+
 export class GitRepoReader implements RepoReader {
   constructor(private readonly repoPath: string) {}
 
@@ -87,5 +103,19 @@ export class GitRepoReader implements RepoReader {
     const out = await run(this.repoPath, ['cat-file', '--batch'], input);
     if (!out.ok) return out;
     return ok(parseBatch(out.value, readable));
+  }
+
+  async changes(base: string, head: string): Promise<Result<GitChanges, PortError>> {
+    const out = await run(this.repoPath, [
+      'diff',
+      '-M',
+      '-C',
+      '--name-status',
+      '-z',
+      base,
+      head,
+    ]);
+    if (!out.ok) return out;
+    return ok(parseChanges(out.value.toString('utf8')));
   }
 }

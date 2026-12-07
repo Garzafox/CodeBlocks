@@ -20,6 +20,7 @@ export default defineConfig({
         'packages/core/src/schemas/**',
         'packages/core/src/schema/**',
         'packages/core/src/analysis/**',
+        'packages/core/src/comparison/**',
       ],
       exclude: ['**/*.test.ts'],
       reporter: ['text-summary'],
