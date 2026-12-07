@@ -53,3 +53,6 @@ unstub
 picklist
 valibot
 xuntas
+gpgsign
+paraglide
+vinxi

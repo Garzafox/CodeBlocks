@@ -14,6 +14,9 @@
     "./execution/sandbox-policy": "./src/execution/sandbox-policy.ts",
     "./library": "./src/library/index.ts",
     "./schemas": "./src/schemas/index.ts",
+    "./schema": "./src/schema/index.ts",
+    "./analysis": "./src/analysis/index.ts",
+    "./analysis/adapters": "./src/analysis/adapters/index.ts",
     "./testing": "./src/testing/index.ts"
   },
   "dependencies": {

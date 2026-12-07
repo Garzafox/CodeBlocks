@@ -18,6 +18,22 @@ const ALL = '^(src|packages/core/src)/';
 // The adapters/ folders, in the package and in the app.
 const ADAPTERS = '^(src|packages/core/src)/[^/]+/adapters/';
 
+const CONTEXTS = [
+  'modeling',
+  'compilation',
+  'execution',
+  'library',
+  'schemas',
+  'schema',
+  'analysis',
+  'comparison',
+];
+const OTHER_CONTEXTS = (allowed) => {
+  const names = allowed.split('|');
+  const others = CONTEXTS.filter((name) => !names.includes(name));
+  return `^(packages/core/src/(${others.join('|')})/|src/)`;
+};
+
 /** @type {import('dependency-cruiser').IConfiguration} */
 module.exports = {
   forbidden: [
@@ -104,7 +120,7 @@ module.exports = {
         'Only an adapters/ folder and packages/core/src/schemas import valibot. Domain code and the UI trust their types (ADR 0006).',
       from: {
         path: ALL,
-        pathNot: ['/adapters/', '^packages/core/src/schemas/', '\\.test\\.ts$'],
+        pathNot: ['/adapters/', '^packages/core/src/schemas?/', '\\.test\\.ts$'],
       },
       to: { path: '^node_modules/valibot/' },
     },
@@ -183,6 +199,63 @@ module.exports = {
       comment: 'Library may import only Modeling.',
       from: { path: '^packages/core/src/library/', pathNot: '\\.test\\.ts$' },
       to: { path: '^(packages/core/src/(compilation|execution)|src/editor)/' },
+    },
+    // -----------------------------------------------------------------------
+    // The Codemap contexts (ADR 0009, section 3).
+    // Schema depends on nothing. Analysis depends on Schema.
+    // Comparison depends on Analysis and Schema.
+    // -----------------------------------------------------------------------
+    {
+      name: 'schema-depends-on-nothing',
+      severity: 'error',
+      comment: 'Schema must not import another context.',
+      from: { path: '^packages/core/src/schema/', pathNot: '\\.test\\.ts$' },
+      to: { path: OTHER_CONTEXTS('schema') },
+    },
+    {
+      name: 'analysis-depends-on-schema-only',
+      severity: 'error',
+      comment: 'Analysis may import only Schema.',
+      from: { path: '^packages/core/src/analysis/', pathNot: '\\.test\\.ts$' },
+      to: { path: OTHER_CONTEXTS('analysis|schema') },
+    },
+    {
+      name: 'comparison-depends-on-analysis-and-schema-only',
+      severity: 'error',
+      comment: 'Comparison may import only Analysis and Schema.',
+      from: { path: '^packages/core/src/comparison/', pathNot: '\\.test\\.ts$' },
+      to: { path: OTHER_CONTEXTS('comparison|analysis|schema') },
+    },
+    {
+      name: 'public-index-only-schema',
+      severity: 'error',
+      comment: 'Other code imports Schema only through schema/index.ts.',
+      from: { path: ALL, pathNot: '^packages/core/src/schema/' },
+      to: {
+        path: '^packages/core/src/schema/',
+        pathNot: '^packages/core/src/schema/index\\.ts$',
+      },
+    },
+    {
+      name: 'public-index-only-analysis',
+      severity: 'error',
+      comment:
+        'Other code imports Analysis only through analysis/index.ts. The composition root also imports analysis/adapters/index.ts.',
+      from: { path: ALL, pathNot: '^packages/core/src/analysis/' },
+      to: {
+        path: '^packages/core/src/analysis/',
+        pathNot: '^packages/core/src/analysis/(index|adapters/index)\\.ts$',
+      },
+    },
+    {
+      name: 'public-index-only-comparison',
+      severity: 'error',
+      comment: 'Other code imports Comparison only through comparison/index.ts.',
+      from: { path: ALL, pathNot: '^packages/core/src/comparison/' },
+      to: {
+        path: '^packages/core/src/comparison/',
+        pathNot: '^packages/core/src/comparison/index\\.ts$',
+      },
     },
     {
       name: 'domain-no-editor',
