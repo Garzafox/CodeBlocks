@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "check": "svelte-check --tsconfig ./tsconfig.app.json && npm run check -w @codeblocks/core",
+    "check": "svelte-check --tsconfig ./tsconfig.app.json && npm run check -w @codeblocks/core && npm run check -w @codemap/convex",
     "preview": "vite preview",
     "test": "vitest run",
     "spec:typecheck": "quint typecheck spec/model.qnt && quint typecheck spec/run.qnt",
@@ -18,7 +18,7 @@
     "spec:run": "quint run spec/run.qnt --main=lifecycle --invariant=allInvariants --max-samples=20000 --max-steps=30 --seed=0x4 --verbosity=1",
     "spec:check": "npm run spec:typecheck && npm run spec:model && npm run spec:run",
     "lint": "eslint .",
-    "depcruise": "depcruise src packages/core/src",
+    "depcruise": "depcruise src packages/core/src packages/convex/src",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:coverage": "vitest run --coverage",

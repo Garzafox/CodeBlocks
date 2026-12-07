@@ -7,6 +7,9 @@
       "entry": ["csp.ts"],
       "typescript": { "config": ["tsconfig*.json"] }
     },
+    "packages/convex": {
+      "project": ["src/**/*.ts"]
+    },
     "packages/core": {
       "entry": [
         "src/*/index.ts",

@@ -217,6 +217,16 @@ export default tseslint.config(
     },
   },
   {
+    // The extractor packages (ADR 0009). They read the program of the compiler, so they may import typescript.
+    files: ['packages/convex/src/**/*.ts'],
+    ignores: ['packages/convex/src/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': ['error', restrictImports(uiGroup, schemaGroup)],
+      'no-restricted-globals': ['error', ...infraGlobals],
+      'no-restricted-syntax': ['error', ...syntaxFor('extractor', { withThrow: true })],
+    },
+  },
+  {
     // The boundary schemas. They use the schema library, and nothing else outside Modeling.
     files: ['packages/core/src/schemas/**'],
     ignores: ['packages/core/src/schemas/**/*.test.ts'],
