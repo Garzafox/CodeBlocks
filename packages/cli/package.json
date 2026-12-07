@@ -1,0 +1,20 @@
+{
+  "name": "@codemap/cli",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The command line of Codemap: snapshot and diff of a code base at git refs.",
+  "bin": {
+    "codemap": "./bin/codemap.mjs"
+  },
+  "dependencies": {
+    "@codeblocks/core": "*",
+    "tsx": "^4.20.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.3"
+  },
+  "scripts": {
+    "check": "tsc --noEmit -p tsconfig.json"
+  }
+}

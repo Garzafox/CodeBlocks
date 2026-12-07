@@ -11,6 +11,7 @@ export default defineConfig({
         'packages/core/src/schema/**',
         'packages/core/src/analysis/**',
         'packages/core/src/comparison/**',
+        'packages/cli/src/**',
       ],
       exclude: ['**/*.test.ts'],
       reporter: ['text-summary'],
