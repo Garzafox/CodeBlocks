@@ -13,10 +13,7 @@
     "check": "svelte-check --tsconfig ./tsconfig.app.json && npm run check -w @codeblocks/core && npm run check -w @codemap/cli",
     "preview": "vite preview",
     "test": "vitest run",
-    "spec:typecheck": "quint typecheck spec/model.qnt && quint typecheck spec/run.qnt",
-    "spec:model": "quint run spec/model.qnt --main=model --invariant=allInvariants --max-samples=1500 --max-steps=20 --seed=0x4 --verbosity=1",
-    "spec:run": "quint run spec/run.qnt --main=lifecycle --invariant=allInvariants --max-samples=20000 --max-steps=30 --seed=0x4 --verbosity=1",
-    "spec:check": "npm run spec:typecheck && npm run spec:model && npm run spec:run",
+    "spec:check": "echo \"The Quint specifications were removed (ADR 0009).\"",
     "lint": "eslint .",
     "depcruise": "depcruise src packages/core/src packages/cli/src",
     "format": "prettier --write .",
@@ -30,7 +27,6 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@informalsystems/quint": "0.33.1",
     "@size-limit/file": "^14.3.0",
     "@sveltejs/vite-plugin-svelte": "^5.0.3",
     "@tsconfig/svelte": "^5.0.4",
@@ -41,7 +37,6 @@
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-sonarjs": "^4.2.2",
     "eslint-plugin-svelte": "^3.24.1",
-    "fast-check": "^4.10.2",
     "globals": "^17.14.0",
     "knip": "^6.44.2",
     "prettier": "^3.9.10",
@@ -54,7 +49,6 @@
     "vitest": "^3.0.5"
   },
   "dependencies": {
-    "@codeblocks/core": "*",
     "@xyflow/svelte": "^1.7.1",
     "shiki": "^4.6.0"
   },

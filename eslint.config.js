@@ -18,33 +18,6 @@ const runeSelectors = [
   },
 ];
 
-// `X.body` or `body`: the body of a graph definition.
-const isBody = (path) =>
-  `:matches([${path}.name='body'], [${path}.property.name='body'])`;
-const bodyWriteMessage =
-  'Only Modeling changes body.nodes and body.edges. Call a command through the store.';
-const bodyWriteSelectors = [
-  {
-    // body.nodes = ...   def.body.edges = ...
-    selector: `AssignmentExpression[left.property.name=/^(nodes|edges)$/]${isBody('left.object')}`,
-    message: bodyWriteMessage,
-  },
-  {
-    // body.nodes[i] = ...
-    selector: `AssignmentExpression[left.object.property.name=/^(nodes|edges)$/]${isBody('left.object.object')}`,
-    message: bodyWriteMessage,
-  },
-  {
-    // body.nodes.push(...)   def.body.edges.splice(...)
-    selector: `CallExpression[callee.property.name=/^(push|pop|shift|unshift|splice|sort|reverse|fill|copyWithin)$/][callee.object.property.name=/^(nodes|edges)$/]${isBody('callee.object.object')}`,
-    message: bodyWriteMessage,
-  },
-  {
-    selector: `UnaryExpression[operator='delete'][argument.object.property.name=/^(nodes|edges)$/]${isBody('argument.object.object')}`,
-    message: bodyWriteMessage,
-  },
-];
-
 // ---------------------------------------------------------------------------
 // Infrastructure rules (ADR 0005 and ADR 0006).
 // ---------------------------------------------------------------------------
@@ -55,7 +28,7 @@ const bodyWriteSelectors = [
 //    .dependency-cruiser.cjs.
 // 3. Write the adapter in an `adapters/` folder, and create it in `src/main.ts`.
 // Only `adapters/` folders may then import the package.
-const infrastructurePackages = ['typescript', 'fflate', 'node:child_process'];
+const infrastructurePackages = ['typescript', 'node:child_process'];
 // UI libraries. Only the Editor may import them.
 const uiPackages = ['@xyflow/svelte', 'shiki', 'svelte'];
 
@@ -64,11 +37,9 @@ const infraImportMessage =
 const uiImportMessage = 'Only the Editor may import this package (ADR 0005).';
 const infraGroup = { packages: infrastructurePackages, message: infraImportMessage };
 const uiGroup = { packages: uiPackages, message: uiImportMessage };
-// The schema library. Only adapters/ folders and packages/core/src/schemas may import it (ADR 0006).
 const schemaGroup = {
   packages: ['valibot'],
-  message:
-    'Only adapters/ folders and packages/core/src/schemas may import this package (ADR 0006).',
+  message: 'Only packages/core/src/schema may import this package (ADR 0006).',
 };
 
 const restrictImports = (...groups) => ({
@@ -97,21 +68,11 @@ const throwSelector = {
 // wins in a flat config, so each block lists all the selectors of its files.
 const syntaxFor = (ctx, { withThrow }) => [
   ...(ctx === 'editor' ? [] : runeSelectors),
-  ...(ctx === 'modeling' ? [] : bodyWriteSelectors),
   ...(withThrow ? [throwSelector] : []),
 ];
 
 // The engine contexts are in the package @codeblocks/core (ADR 0008). The Editor is in the app.
-const contextNames = [
-  'modeling',
-  'compilation',
-  'execution',
-  'library',
-  'schema',
-  'analysis',
-  'comparison',
-  'editor',
-];
+const contextNames = ['schema', 'analysis', 'comparison', 'editor'];
 const contextRoot = (ctx) =>
   ctx === 'editor' ? 'src/editor' : `packages/core/src/${ctx}`;
 const infrastructureBlocks = contextNames.flatMap((ctx) => {
@@ -217,21 +178,6 @@ export default tseslint.config(
     },
   },
   {
-    // The boundary schemas. They use the schema library, and nothing else outside Modeling.
-    files: ['packages/core/src/schemas/**'],
-    ignores: ['packages/core/src/schemas/**/*.test.ts'],
-    rules: {
-      'no-restricted-imports': ['error', restrictImports(infraGroup, uiGroup)],
-      'no-restricted-globals': ['error', ...infraGlobals],
-      'no-restricted-syntax': [
-        'error',
-        ...runeSelectors,
-        ...bodyWriteSelectors,
-        throwSelector,
-      ],
-    },
-  },
-  {
     // The root files and the test helpers. They are not part of a context.
     files: ['src/*.ts'],
     rules: {
@@ -240,12 +186,7 @@ export default tseslint.config(
         restrictImports(infraGroup, uiGroup, schemaGroup),
       ],
       'no-restricted-globals': ['error', ...infraGlobals],
-      'no-restricted-syntax': [
-        'error',
-        ...runeSelectors,
-        ...bodyWriteSelectors,
-        throwSelector,
-      ],
+      'no-restricted-syntax': ['error', ...runeSelectors, throwSelector],
     },
   },
   {
@@ -255,7 +196,7 @@ export default tseslint.config(
         'error',
         restrictImports(infraGroup, uiGroup, schemaGroup),
       ],
-      'no-restricted-syntax': ['error', ...runeSelectors, ...bodyWriteSelectors],
+      'no-restricted-syntax': ['error', ...runeSelectors],
     },
   },
   {
@@ -264,7 +205,7 @@ export default tseslint.config(
       'no-restricted-imports': [
         'error',
         restrictImports(
-          { packages: ['typescript', 'fflate'], message: infraImportMessage },
+          { packages: ['typescript'], message: infraImportMessage },
           uiGroup,
           schemaGroup,
         ),
@@ -273,11 +214,7 @@ export default tseslint.config(
   },
   {
     // Tests are long by nature. Keep the size rules away from them.
-    files: [
-      '**/*.test.ts',
-      'packages/core/src/testing/contracts/**',
-      'src/editor/testing/*.contract.ts',
-    ],
+    files: ['**/*.test.ts'],
     rules: {
       'max-lines': 'off',
       'max-lines-per-function': 'off',

@@ -12,11 +12,7 @@
       "project": ["src/**/*.ts"]
     },
     "packages/core": {
-      "entry": [
-        "src/*/index.ts",
-        "src/*/adapters/index.ts",
-        "src/execution/adapters/worker-entry.ts"
-      ],
+      "entry": ["src/*/index.ts", "src/*/adapters/index.ts"],
       "project": ["src/**/*.ts"]
     }
   }

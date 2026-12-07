@@ -7,7 +7,7 @@
  * - It runs without ESLint, so the rules do not depend on the lint setup.
  *
  * The code lives in two places (ADR 0008):
- * - `packages/core/src/` is the package `@codeblocks/core`. It holds the engine contexts.
+ * - `packages/core/src/` is the package `@codeblocks/core`. It holds the Schema, Analysis and Comparison contexts.
  * - `src/` is the editor app. It holds the Editor context and the composition root.
  *
  * Run it with `npm run depcruise`.
@@ -18,16 +18,7 @@ const ALL = '^(src|packages/core/src)/';
 // The adapters/ folders, in the package and in the app.
 const ADAPTERS = '^(src|packages/core/src)/[^/]+/adapters/';
 
-const CONTEXTS = [
-  'modeling',
-  'compilation',
-  'execution',
-  'library',
-  'schemas',
-  'schema',
-  'analysis',
-  'comparison',
-];
+const CONTEXTS = ['schema', 'analysis', 'comparison'];
 const OTHER_CONTEXTS = (allowed) => {
   const names = allowed.split('|');
   const others = CONTEXTS.filter((name) => !names.includes(name));
@@ -101,9 +92,9 @@ module.exports = {
       name: 'infrastructure-only-in-adapters',
       severity: 'error',
       comment:
-        'Only an adapters/ folder imports typescript or fflate. Test files may import them to check results.',
+        'Only an adapters/ folder imports typescript. Test files may import them to check results.',
       from: { path: ALL, pathNot: ['/adapters/', '\\.test\\.ts$'] },
-      to: { path: '^node_modules/(typescript|fflate)/' },
+      to: { path: '^node_modules/(typescript)/' },
     },
     {
       name: 'ui-libraries-only-in-editor',
@@ -116,56 +107,20 @@ module.exports = {
       name: 'adapters-only-from-composition-root',
       severity: 'error',
       comment:
-        'Only src/main.ts creates adapters. Another file may import an adapters/ folder only for a test. packages/core/src/modeling/ports.ts is the one named exception (ADR 0005).',
+        'Only src/main.ts creates adapters. Another file may import an adapters/ folder only for a test (ADR 0005).',
       from: {
         path: ALL,
-        pathNot: [
-          '^src/main\\.ts$',
-          '\\.test\\.ts$',
-          ADAPTERS,
-          '^packages/core/src/modeling/ports\\.ts$',
-        ],
+        pathNot: ['^src/main\\.ts$', '\\.test\\.ts$', ADAPTERS],
       },
       to: { path: ADAPTERS },
     },
     {
-      name: 'schema-library-only-in-adapters',
+      name: 'schema-library-only-in-schema',
       severity: 'error',
       comment:
-        'Only an adapters/ folder and packages/core/src/schemas import valibot. Domain code and the UI trust their types (ADR 0006).',
-      from: {
-        path: ALL,
-        pathNot: ['/adapters/', '^packages/core/src/schemas?/', '\\.test\\.ts$'],
-      },
+        'Only packages/core/src/schema imports valibot. Domain code and the UI trust their types (ADR 0006). Test files may import it to check results.',
+      from: { path: ALL, pathNot: ['^packages/core/src/schema/', '\\.test\\.ts$'] },
       to: { path: '^node_modules/valibot/' },
-    },
-    {
-      name: 'schemas-only-from-adapters',
-      severity: 'error',
-      comment:
-        'Only an adapters/ folder imports the schemas. Test files may import them to check results.',
-      from: {
-        path: ALL,
-        pathNot: ['/adapters/', '^packages/core/src/schemas/', '\\.test\\.ts$'],
-      },
-      to: { path: '^packages/core/src/schemas/' },
-    },
-    {
-      name: 'schemas-depend-on-modeling-only',
-      severity: 'error',
-      comment: 'The schemas may import only Modeling.',
-      from: { path: '^packages/core/src/schemas/', pathNot: '\\.test\\.ts$' },
-      to: { path: '^(packages/core/src/(compilation|execution|library)|src/editor)/' },
-    },
-    {
-      name: 'public-index-only-schemas',
-      severity: 'error',
-      comment: 'Other code imports the schemas only through schemas/index.ts.',
-      from: { path: ALL, pathNot: '^packages/core/src/schemas/' },
-      to: {
-        path: '^packages/core/src/schemas/',
-        pathNot: '^packages/core/src/schemas/index\\.ts$',
-      },
     },
     {
       name: 'adapters-do-not-use-other-adapters',
@@ -174,49 +129,7 @@ module.exports = {
       from: { path: '^packages/core/src/([^/]+)/adapters/', pathNot: '\\.test\\.ts$' },
       to: { path: ADAPTERS, pathNot: '^packages/core/src/$1/adapters/' },
     },
-    {
-      name: 'editor-adapters-do-not-use-other-adapters',
-      severity: 'error',
-      comment: 'An adapter does not import the adapters of another context.',
-      from: { path: '^src/editor/adapters/', pathNot: '\\.test\\.ts$' },
-      to: { path: ADAPTERS, pathNot: '^src/editor/adapters/' },
-    },
     // -----------------------------------------------------------------------
-    // Bounded contexts (ADR 0003).
-    // Compilation, Execution and Library depend on Modeling only.
-    // Editor depends on all the other contexts. No other dependency is allowed.
-    // Test files may use the Library as test data. They are not part of the shipped code.
-    // -----------------------------------------------------------------------
-    {
-      name: 'modeling-depends-on-nothing',
-      severity: 'error',
-      comment: 'Modeling must not import another context.',
-      from: { path: '^packages/core/src/modeling/', pathNot: '\\.test\\.ts$' },
-      to: { path: '^(packages/core/src/(compilation|execution|library)|src/editor)/' },
-    },
-    {
-      name: 'compilation-depends-on-modeling-only',
-      severity: 'error',
-      comment: 'Compilation may import only Modeling.',
-      from: { path: '^packages/core/src/compilation/', pathNot: '\\.test\\.ts$' },
-      to: { path: '^(packages/core/src/(execution|library)|src/editor)/' },
-    },
-    {
-      name: 'execution-depends-on-modeling-only',
-      severity: 'error',
-      comment: 'Execution may import only Modeling.',
-      from: { path: '^packages/core/src/execution/', pathNot: '\\.test\\.ts$' },
-      to: { path: '^(packages/core/src/(compilation|library)|src/editor)/' },
-    },
-    {
-      name: 'library-depends-on-modeling-only',
-      severity: 'error',
-      comment: 'Library may import only Modeling.',
-      from: { path: '^packages/core/src/library/', pathNot: '\\.test\\.ts$' },
-      to: { path: '^(packages/core/src/(compilation|execution)|src/editor)/' },
-    },
-    // -----------------------------------------------------------------------
-    // The Codemap contexts (ADR 0009, section 3).
     // Schema depends on nothing. Analysis depends on Schema.
     // Comparison depends on Analysis and Schema.
     // -----------------------------------------------------------------------
@@ -275,54 +188,9 @@ module.exports = {
     {
       name: 'domain-no-editor',
       severity: 'error',
-      comment: 'Only the root files may import the Editor.',
+      comment: 'The package @codeblocks/core must not import the Editor.',
       from: { path: '^packages/core/src/' },
       to: { path: '^src/editor/' },
-    },
-    {
-      name: 'public-index-only-modeling',
-      severity: 'error',
-      comment:
-        'Other code imports Modeling only through modeling/index.ts. The composition root also imports modeling/adapters/index.ts.',
-      from: { path: ALL, pathNot: '^packages/core/src/modeling/' },
-      to: {
-        path: '^packages/core/src/modeling/',
-        pathNot: '^packages/core/src/modeling/(index|adapters/index)\\.ts$',
-      },
-    },
-    {
-      name: 'public-index-only-compilation',
-      severity: 'error',
-      comment:
-        'Other code imports Compilation only through compilation/index.ts. The composition root also imports compilation/adapters/index.ts.',
-      from: { path: ALL, pathNot: '^packages/core/src/compilation/' },
-      to: {
-        path: '^packages/core/src/compilation/',
-        pathNot: '^packages/core/src/compilation/(index|adapters/index)\\.ts$',
-      },
-    },
-    {
-      name: 'public-index-only-execution',
-      severity: 'error',
-      comment:
-        'Other code imports Execution only through execution/index.ts. The composition root also imports execution/adapters/index.ts. csp.ts also imports execution/sandbox-policy.ts.',
-      from: { path: ALL, pathNot: '^packages/core/src/execution/' },
-      to: {
-        path: '^packages/core/src/execution/',
-        pathNot:
-          '^packages/core/src/execution/(index|adapters/index|sandbox-policy)\\.ts$',
-      },
-    },
-    {
-      name: 'public-index-only-library',
-      severity: 'error',
-      comment:
-        'Other code imports Library only through library/index.ts. The composition root also imports library/adapters/index.ts.',
-      from: { path: ALL, pathNot: '^packages/core/src/library/' },
-      to: {
-        path: '^packages/core/src/library/',
-        pathNot: '^packages/core/src/library/(index|adapters/index)\\.ts$',
-      },
     },
     {
       name: 'public-index-only-editor',

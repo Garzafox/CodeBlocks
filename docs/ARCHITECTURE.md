@@ -1,37 +1,16 @@
-# CodeBlocks — Architecture & Module Contracts
+# Codemap: architecture
 
-A visual dataflow programming tool: typed dataflow graphs on an infinite
-canvas compile one-way to TS files and run in a sandboxed Web Worker. The
-graph is the source of truth; generated code is a read-only artifact.
-
-Read `GLOSSARY.md`, `packages/core/src/modeling/types.ts` and `packages/core/src/modeling/contracts.ts` first — they are the
-authoritative shared types. This document explains the semantics modules must
-implement. **Do not edit files outside your assigned directory** (see File
-Ownership at the bottom).
-
-## Model recap
-
-- A `Project` = user `Definition`s + entry (`main`, a graph def, no inputs).
-- Library definitions (`packages/core/src/library`, ids `lib.*`) are code definitions; the
-  union of user + library defs is accessed via `DefinitionIndex`.
-- Graph bodies contain nodes: `call` (invoke a definition), `literal`,
-  `input` (parameter), `output` (return, ≤ 1 per body), `fnref` (first-class
-  function reference for map/filter/reduce). Edges connect one output port to
-  one input port; each input port holds ≤ 1 edge. Every body is a pure DAG —
-  the store guarantees no node cycles. The *call* graph between definitions
-  may cycle: a definition can call itself directly or through others
-  (`isRecursive` in `graph-ops.ts`). See Recursion below.
-- Ports are derived, never stored: `packages/core/src/modeling/ports.ts`.
-- All nodes have single output port `out`. Code def params = input port ids.
+Codemap is a CLI and a browser viewer for the structure of a TypeScript code base.
+[ADR 0009](adr/0009-convert-to-codemap.md) sets the contexts and the packages.
+`GLOSSARY.md` defines the words.
 
 ## Packages
 
 The code has two parts (ADR 0008):
 
 - `packages/core` is the npm workspace package `@codeblocks/core`. It holds the
-  engine: Modeling, Compilation, Execution, Library, the schemas and the test
-  helpers. It has no Svelte code and no UI library.
-- The root `src/` is the editor app. It holds the Editor context and the
+  Schema, Analysis and Comparison contexts. It has no Svelte code and no UI library.
+- The root `src/` is the browser app. It holds the Editor context and the
   composition root `src/main.ts`.
 
 The app imports the package only through the subpaths of its `exports` map.
@@ -39,404 +18,43 @@ The `exports` map points to the TypeScript source. The package has no build step
 
 | Subpath | File |
 |---|---|
-| `@codeblocks/core/modeling` | `packages/core/src/modeling/index.ts` |
-| `@codeblocks/core/compilation` | `packages/core/src/compilation/index.ts` |
-| `@codeblocks/core/compilation/adapters` | `packages/core/src/compilation/adapters/index.ts` |
-| `@codeblocks/core/execution` | `packages/core/src/execution/index.ts` |
-| `@codeblocks/core/execution/adapters` | `packages/core/src/execution/adapters/index.ts` |
-| `@codeblocks/core/execution/sandbox-policy` | `packages/core/src/execution/sandbox-policy.ts` |
-| `@codeblocks/core/library` | `packages/core/src/library/index.ts` |
-| `@codeblocks/core/schemas` | `packages/core/src/schemas/index.ts` |
-| `@codeblocks/core/testing` | `packages/core/src/testing/index.ts` |
+| `@codeblocks/core/schema` | `packages/core/src/schema/index.ts` |
+| `@codeblocks/core/analysis` | `packages/core/src/analysis/index.ts` |
+| `@codeblocks/core/analysis/adapters` | `packages/core/src/analysis/adapters/index.ts` |
+| `@codeblocks/core/comparison` | `packages/core/src/comparison/index.ts` |
 
-The fakes and the contract tests of the Editor ports are in `src/editor/testing`.
+ADR 0009 plans the rename to `@codemap/core`.
 
 ## Contexts
 
-The code has five bounded contexts. Each context is one folder with one public
-`index.ts`. Other contexts import only that file. ADR 0003 has the rules.
+Each context is one folder with one public `index.ts`. Other contexts import only that file.
 
 | Context | Folder | Imports |
 |---|---|---|
-| Modeling | `packages/core/src/modeling` | nothing |
-| Compilation | `packages/core/src/compilation` | Modeling |
-| Execution | `packages/core/src/execution` | Modeling |
-| Library | `packages/core/src/library` | Modeling |
-| Editor | `src/editor` | all the other contexts |
+| Schema | `packages/core/src/schema` | nothing |
+| Analysis | `packages/core/src/analysis` | Schema |
+| Comparison | `packages/core/src/comparison` | Analysis, Schema |
+| Editor | `src/editor` | nothing yet |
 
-`.dependency-cruiser.cjs` enforces these rules. Test files may use the Library as test data.
+`.dependency-cruiser.cjs` enforces these rules.
+The Findings context, the extractors and the CLI come with later issues of #17.
 
-## Codegen (`packages/core/src/compilation/codegen/`) — implements `Codegen` from contracts
+## The Editor shell
 
-Generates deterministic TS from a project. Two artifacts from one IR walk:
+The Editor is the shell of the viewer. The viewer (#22) fills it with a snapshot and a diff.
 
-1. **Display files** (`files`): one file per *reachable* definition at
-   `definitions/<name>.ts` + `main.ts`. Clean, readable, exactly what the
-   user reads and exports. Header comment: `// Generated by CodeBlocks — the
-   graph is the source of truth. Do not edit.`
-2. **Worker bundle** (`bundle`): all reachable definitions concatenated in
-   dependency order (callees before callers), imports/exports stripped,
-   instrumented with `__t.*` trace calls. The worker provides `__t`.
+| Part | File |
+|---|---|
+| Layout | `src/editor/ui/chrome/AppShell.svelte` |
+| Canvas (`@xyflow/svelte`) | `src/editor/ui/canvas/FlowCanvas.svelte` |
+| Camera facade | `src/editor/ui/canvas/camera.ts` |
+| Code panel (shiki) | `src/editor/ui/panels/CodePane.svelte` |
+| Theme tokens | `src/theme.css` |
 
-### Emission rules for a graph definition `foo`
+## Rules
 
-- Parameters: `input` nodes ordered by (y, then id) → `foo(x: number, ...)`.
-  Param type = `declaredType ?? 'unknown'`. Param name = `portName`.
-- Return: the `output` node's incoming expression. Emit `): T {` when the
-  definition sets `returnType` (wrapped as `Promise<T>` when the definition
-  is async and the user did not write the wrapper); otherwise emit no
-  annotation and let tsc infer. A body with no output node returns
-  `undefined` (emit no return statement).
-- Each `call` / `fnref` / `literal` node emits `const v_<nodeId> = <expr>;`
-  in **scope-aware topological order** (see Laziness). Node id characters are
-  already identifier-safe (`n_xxxxxxxx`).
-  - literal → JSON.stringify of the value (numbers/strings/booleans/json).
-  - fnref → the referenced definition's function name (bare identifier).
-  - call → `name(arg1, arg2, …)` with one argument per input port, in the
-    callee's parameter order:
-    - connected → `v_<sourceNode>` (source emitted earlier in an enclosing
-      scope) — record the argument's span in `SpanMap.edgeSpans[edgeId]`.
-    - unconnected → `undefined` (tsc then reports missing/invalid input unless
-      the param is optional — that diagnostic maps to the *call*, reported
-      via `CodegenProblem` structurally too: emit a problem for unconnected
-      non-optional params if detectable, but always still emit `undefined`).
-  - `input` nodes emit nothing (they're the params); references to them use
-    the param name. `output` emits `return <expr>;`.
-- **Laziness** (`lazyPorts` on code defs, e.g. `select.then/otherwise`): the
-  argument for a lazy port is wrapped: `() => v_x` becomes instead an arrow
-  whose body contains every node whose consumers *all* live inside that lazy
-  argument: `() => { const v_a = …; return v_a; }` (or `() => (expr)` when
-  nothing needs hoisting into it). Algorithm: scopes form a tree — root body
-  plus one scope per (call node, lazy port). A node's scope = the lowest
-  common ancestor of its consumers' scopes (consumer via edges; the `output`
-  node's scope is root). Emit each scope's nodes in topo order. This makes
-  "only the taken branch evaluates" literally true in the generated code.
-- **Async propagation**: a graph def is async iff its body calls an async
-  def (`isAsync` code defs, or transitively async graph defs). Async defs
-  emit `async function` and call sites get `await`. `fnref` to an async def
-  is just the identifier (the receiving higher-order fn must cope — v1
-  library HOFs are sync; that's acceptable). Record all async defs in
-  `CodegenResult.asyncDefs`.
-- **Recursion**: a definition may appear inside its own body (or a cycle of
-  bodies). Nothing special is emitted — generated functions are *declarations*,
-  so they hoist and self/mutual references resolve wherever they land in the
-  bundle; a definition never imports itself, and mutually recursive display
-  files import each other (circular ESM imports of function declarations are
-  fine). Dependency ordering leaves cycle members as stragglers, appended in
-  name order to stay deterministic.
-  The one real consequence is typing: tsc refuses to infer the return type of
-  a function referenced in its own return expression (TS7023). Because every
-  node lands in its own `const`, it usually still manages — a non-generic
-  callee between the recursive value and the return breaks the cycle (as
-  `add` does in fibonacci) — but when the recursive call's value *is* what
-  the definition returns, it gives up, and the definition needs an explicit
-  `returnType`. Codegen does not try to predict which: it emits the
-  annotation when set and leaves the verdict to the type service. The
-  Inspector's *Returns* field is the fix, promoted to a warning when tsc
-  actually reports an implicit-return-type error.
-- Code definitions: display file = the `code` string verbatim (plus header +
-  imports are not needed — code defs are standalone). Imports in display
-  files of graph defs: named imports from `./<calleeName>` for each callee.
-  `main.ts` display entry:
-  ```ts
-  import { main } from './definitions/main';
-  main();            // or: main().then(...) — keep it minimal
-  ```
-- Determinism: same project → byte-identical output. No randomness, no dates.
-
-### Instrumentation (bundle only)
-
-The worker injects a global `__t` with this exact shape (runtime module owns
-the implementation; codegen just emits calls):
-
-```ts
-interface TraceApi {
-  s(defId: string, nodeId: string): void;              // node-start (before the const stmt of call nodes)
-  n<T>(defId: string, nodeId: string, v: T): T;        // node-end + port-value for `out`; returns v
-  enterDef(defId: string): void;                       // first stmt of every generated graph fn body
-  exitDef(): void;                                     // in a finally around the body
-  ret<T>(defId: string, v: T): T;                      // wraps the return expression (records the output value)
-}
-```
-
-- Call nodes: `__t.s("<defId>","<nodeId>");` immediately before their const;
-  every emitted const becomes `const v_x = __t.n("<defId>","<nodeId>", <expr>);`
-  (literals/fnrefs too — cheap and gives the debugger values everywhere).
-  With await: `__t.n(d, n, await callee(...))`.
-- Graph fn bodies: `__t.enterDef("<defId>"); try { …body… } finally { __t.exitDef(); }`.
-  The runtime derives `call-enter/call-exit` events and `callPath` from its
-  own stack: `s()` sets the pending caller node; `enterDef` pushes a frame.
-- Code definitions are **not** instrumented internally — they run as-is.
-  In the bundle, strip `export ` from their code.
-- The bundle must not reference `import`/`export` at all. End the bundle with
-  the `main` function declared. The runtime appends the call itself.
-
-### Span map
-
-Track spans while emitting display files (simple cursor bookkeeping):
-- `edgeSpans[edgeId]` → the argument expression for that edge.
-- `nodeSpans["<defId>:<nodeId>"]` → the whole const statement (or return
-  statement for `output` nodes); include the 0-based `line`.
-- `outPortPositions["<defId>:<nodeId>"]` → offset of the `v_<nodeId>`
-  identifier in its declaration (quickinfo there = the out-port type).
-- `callPositions["<defId>:<nodeId>"]` → offset of the callee identifier in
-  the call expression (for resolved-signature param types).
-For `input` nodes: `outPortPositions["<defId>:<nodeId>"]` → offset of the
-parameter name in the signature. For `output` nodes: `nodeSpans` → the
-return statement.
-
-Write vitest tests (`packages/core/src/compilation/codegen/*.test.ts`) covering: the seed
-project end-to-end (snapshot the emitted main/double files), lazy select
-scoping (a node feeding only `then` is emitted inside the arrow), async
-propagation (graph calling `lib.delay` becomes async + awaited + entry
-async), unconnected input → `undefined` + problem, deterministic output, span
-correctness (slice the file content with a span and assert the text).
-
-## Typecheck (`packages/core/src/compilation/adapters/tsc-type-service.ts`) — `TscTypeService` implements `TypeService`
-
-The real `typescript` package, in the main thread, via `ts.createLanguageService`
-with an in-memory `LanguageServiceHost` (script snapshots keyed by the
-generated display files; bump versions on change — incremental checking).
-
-- Libs: no DOM. Load the ES2022 lib chain from the typescript package as raw
-  strings via Vite: `import.meta.glob('/node_modules/typescript/lib/lib.*.d.ts', { query: '?raw', import: 'default', eager: true })`,
-  register each under its filename, set `compilerOptions: { lib: ['es2022'], strict: true, noEmit: true, module: ESNext, moduleResolution: Bundler, target: ES2022 }`.
-  Add one ambient file `env.d.ts` declaring the effect surface:
-  `declare function fetch(...): Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;`
-  `declare var console: { log(...args: unknown[]): void; warn(...): void; error(...): void };`
-  `declare function setTimeout(cb: () => void, ms?: number): number;`
-  (Match what library effect defs need; keep minimal.)
-- Module resolution between virtual files: paths are `definitions/foo.ts`,
-  imports are relative (`./foo`, `./definitions/foo`) — implement
-  `resolveModuleNames` (or host `getScriptFileNames` + default resolution
-  with a `fileExists/readFile` that serves the in-memory map).
-- `update(files, spans)`:
-  - Refresh snapshots; collect semantic + syntactic diagnostics per file.
-  - An error whose span intersects `edgeSpans[e]` → `edgeErrors[e]`
-    (flattened `ts.flattenDiagnosticMessageText`).
-  - Remaining errors → `defErrors[defIdOfFile]` (derive the def from the
-    file path; `main.ts` → entry def) and all → `fileDiagnostics`.
-  - `portTypes`: for every key in `outPortPositions`, quickinfo/checker type
-    at that position, pretty-printed with
-    `checker.typeToString(type, undefined, ts.TypeFormatFlags.NoTruncation)`
-    → key `${defId}:${nodeId}:out`. For call nodes, resolve the call at
-    `callPositions` with `checker.getResolvedSignature` and emit each
-    parameter's type under `${defId}:${nodeId}:<paramName>` (for lazy ports
-    `() => T`, report `T`). Keep it fast: one program per update; bail out
-    politely on internal errors (never throw to callers).
-- `checkCandidate(files, spans, edgeId)`: run the same pipeline against a
-  *second* scratch service instance (so `update` state persists), return the
-  first error on that edge or null. Perf note: callers debounce; still keep
-  the scratch host incremental (reuse it across calls).
-
-Write vitest tests: number→string edge rejected with a real tsc message;
-generic `map` call infers `number[]` out; `select` lazy branch typing works;
-port types reported for the seed project; candidate check on a valid edge
-returns null. Build test inputs by calling the real codegen on small
-projects (import from `../codegen`) — that also integration-tests the pair.
-In vitest (node), `import.meta.glob` is unavailable — structure lib loading
-behind a small provider interface with a node fallback (read from
-`node_modules/typescript/lib` via `fs`) selected when `import.meta.glob` is
-not usable. Keep the Vite path the default for the browser build.
-
-## Runtime (`packages/core/src/execution/adapters/worker-runtime.ts`) — `WorkerRuntime` implements `Runtime`
-
-The pure parts (`trace-runtime.ts`, `snapshot.ts`) are in `packages/core/src/execution/runtime/`.
-The worker entry and the protocol are in `packages/core/src/execution/adapters/`.
-
-- `execute(opts)` spins a **dedicated module Worker** (Vite:
-  `new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' })`).
-- Main side transpiles the TS bundle → JS with `ts.transpileModule` (target
-  ES2022) and posts `{ type: 'run', js, entryIsAsync, maxEvents, timeoutMs }`.
-- Worker side builds the program with
-  `new Function('__t', '"use strict";' + js + '\nreturn main();')` — for an
-  async entry use the AsyncFunction constructor
-  (`Object.getPrototypeOf(async function () {}).constructor`). Actually:
-  always use AsyncFunction — awaiting a non-promise is harmless and keeps one
-  code path. `__t` is the trace runtime instance.
-- Trace runtime (`trace-runtime.ts`, pure, unit-testable): implements
-  `TraceApi` (see codegen section), maintains the frame stack
-  (`{ callerNodeId, callerDefId, defId }[]`), assigns `seq`/`t`
-  (`performance.now()` relative to run start), derives `callPath` (caller
-  node ids), emits `TraceEvent`s into a buffer flushed to `postMessage`
-  every 16ms or 200 events. Hard cap `maxEvents`: past it, stop *recording*
-  (keep counting; set truncated). Hard cap `maxDepth` (default 500):
-  `enterDef` throws *before* pushing once the stack reaches it, so runaway
-  recursion reports "check that every recursive path reaches a base case"
-  instead of a bare stack overflow, and the frame stack (whose `path` arrays
-  cost O(depth²)) stays bounded. The cap sits well under the engine's own
-  limit because per-level frame cost is graph-dependent; when a heavy body
-  exhausts the real stack first, the worker rewrites that error into the same
-  advice (`isStackOverflow`). It also snapshots values (`snapshotValue`
-  in `snapshot.ts`, pure): depth ≤ 4, ≤ 20 items/level, strings ≤ 200 chars,
-  Functions → `{ preview: 'ƒ name' }`, Map/Set → size preview, cycles → '…'.
-- Console capture: worker overrides `console.log/warn/error` to emit `log`
-  events (snapshotted parts) — *before* running user code.
-- Errors: catch sync/async errors → `error` event (best-effort defId/nodeId:
-  the trace runtime knows the last-started node) + outcome
-  `{ status: 'error', error: message }`.
-- Timeout: main-thread timer (default 10 s, kept between 100 ms and 60 s); on fire, `worker.terminate()` → status
-  `timeout`. The Worker removes dangerous globals, guards `fetch` and runs under a Content Security Policy (ADR 0007). `cancel()` → terminate → `cancelled`. Worker is fresh per run
-  (no reuse — termination safety beats warm-start).
-- Result: worker posts `{ type: 'done', result: snapshot, durationMs }`.
-  `RunHandle.done` never rejects.
-
-Vitest: test `trace-runtime` + `snapshot` as pure modules (feed fake emit
-sinks; assert event shapes, callPath derivation for nested/HOF calls, caps).
-Worker integration is exercised in-browser later; keep `worker.ts` thin over
-the pure modules.
-
-## History (`packages/core/src/execution/adapters/indexeddb-run-history.ts`) — `IndexedDbRunHistory` implements `RunHistory`
-
-IndexedDB, DB `codeblocks`, store `runs` keyed by `id`, index on
-`startedAt`. Vanilla `indexedDB` API wrapped in small promisified helpers
-(no external deps). `save` evicts oldest **unpinned** runs beyond 20 (count
-after insert). Events arrays can be large — store as-is (structured clone).
-Also export `estimateSize(run)` (rough JSON length) for the UI. Tests with
-`fake-indexeddb` (`import 'fake-indexeddb/auto'` in the test file):
-save/list ordering (newest first), eviction respects pins, get/setPinned/
-remove round-trips.
-
-## Export (`packages/core/src/compilation/adapters/fflate-project-exporter.ts`) — `FflateProjectExporter` implements `ProjectExporter`
-
-`exportZip(files: GeneratedFile[], projectJson: string): Result<Blob, ExportError>` using
-`fflate` (`zipSync`); include `project.codeblocks.json` (serialized project),
-generated files under `src/`, and a small README.md + package.json +
-tsconfig.json so the exported zip is a runnable `tsx src/main.ts` package.
-Trigger download via an object URL (`download.ts` helper, DOM side).
-
-## UI (all under `src/editor/ui/`) — Svelte 5 runes + @xyflow/svelte v1
-
-Read `src/editor/store.svelte.ts` (`store`), `packages/core/src/modeling/contracts.ts`,
-`src/editor/ui/app-actions.ts` (`getActions()`), `packages/core/src/modeling/ports.ts`, and
-`src/theme.css` tokens. UI never imports Compilation or Execution — access
-goes through `store` state and
-`getActions()`. Use the context7 docs MCP for exact @xyflow/svelte v1 API
-(Svelte 5: `bind:nodes`/`bind:edges` with `$state.raw`, `nodeTypes` map,
-custom nodes with `<Handle>`, `useSvelteFlow` for viewport control).
-
-Layout (`ui/chrome/AppShell.svelte`): full-viewport canvas; floating
-panels over it, Freeform-style — top toolbar (project name, breadcrumbs,
-Run ▶ / Cancel, Export zip, panel toggles), left floating palette, right
-floating panel with tabs (Inspector / Code / Runs), bottom console strip
-(collapsible) for logs + result. Panels: `--bg-panel` + backdrop-filter
-blur, `--panel-radius`, `--panel-shadow`.
-
-- `ui/canvas/FlowCanvas.svelte`: renders `store.currentDef` (graph defs; a
-  code def opens the Code tab instead). Adapter maps `GraphBody` ↔ xyflow
-  nodes/edges (node data: our `GraphNode` + derived ports + type strings +
-  debug values). Drag end → `store.moveNode`; `onconnect` →
-  `store.connect`; `isValidConnection` → structural check +
-  `getActions().canConnect` (guard `getActions()` with try/catch until
-  registered); delete key → `store.deleteNodes/deleteEdges`; selection sync
-  → `store.selection`. Drop from palette (HTML5 DnD with
-  `screenToFlowPosition`) → `store.addCallNode` etc. Minimap + zoom
-  controls, dotted background.
-- `ui/canvas/BlockNode.svelte` (custom node): rounded card, header with
-  name + category tint dot + effect badge (⚡) when `isEffect`; graph-def
-  call nodes get a magnifier button (top-right) → `store.drillIn(defId)`;
-  ports as labeled handles, ring colored by type (map the pretty type text:
-  number/string/boolean/starts-with-[ or Array → array/function ('=>' in
-  text)/object/unknown). Port tooltip = full type text. Literal nodes render
-  their value inline (editable in Inspector). Input/output nodes get a
-  distinct pill look. Execution states: `.active` (glow `--exec-active`),
-  `.visited` (tint), error ring when typecheck/defErrors hit the node.
-- `ui/canvas/EdgeView.svelte` (custom edge): bezier; red + dashed when in
-  `store.typecheck.edgeErrors`; after a run/replay, a small value chip at
-  the midpoint showing the source port's `ValueSnapshot.preview`
-  (`store.portValue(defId, edge.from.node)`).
-- `ui/panels/Palette.svelte`: searchable, grouped by category; library defs
-  + user defs (drag or click-to-place call nodes; alt entries for fnref
-  ("as function"), literals (number/string/boolean/json), input/output
-  nodes; "+ New function" / "+ New code node" buttons →
-  `store.createGraphDefinition/createCodeDefinition`).
-- `ui/panels/Inspector.svelte`: for the selected node — name/type info,
-  literal value editors (number/string/boolean/JSON textarea with parse
-  validation), input node name + declaredType, code definition editor
-  (textarea, mono font) for user code defs via
-  `store.updateCodeDefinition`, definition rename, delete. Edge selected →
-  its error text if any. With nothing selected it edits the open definition:
-  for user graph defs a *Returns* field (`store.setDefinitionReturnType`,
-  blank = inferred) whose hint follows `isRecursive` and turns into a warning
-  when tsc reports an implicit return type — see Recursion above.
-- `ui/panels/CodePane.svelte`: file list (from `store.generatedFiles`) +
-  shiki-highlighted read-only view (async highlighter singleton, theme
-  'github-light'; graceful plain-pre fallback while loading). Red squiggle
-  gutter markers from `store.typecheck.fileDiagnostics`. During replay,
-  auto-select the file and highlight the line from `store.replayCodeLine`
-  (scroll into view, line background `--accent-soft`).
-- `ui/panels/RunPanel.svelte` (Runs tab): run list from
-  `store.runSummaries` (status dot, time, duration, result preview, pin
-  toggle → actions through `getActions()`… pin/delete need actions too —
-  extend `AppActions`? No: RunPanel may call
-  `getActions().startReplay(id)`; pin/remove: add small custom events the
-  orchestrator listens to? Keep simple: these two DO go through actions —
-  the integrator extends AppActions with `setPinned(id, pinned)` and
-  `deleteRun(id)`; UI may reference them (they will exist by integration).
-- `ui/chrome/ConsoleStrip.svelte`: streaming logs (`store.runState.logs`),
-  result/error line, run status + duration, clear button.
-- `ui/chrome/Breadcrumbs.svelte`: from `store.viewStack` (def names, chevron
-  separators, click → `store.popTo(i)`), depth always visible. A replayed
-  recursion repeats one name (`main › fib › fib › …`) — that trail *is* the
-  call stack; don't dedupe it.
-- `ui/chrome/Toolbar.svelte`: an *Examples* menu loads a `ProjectExample`
-  from `modeling/examples.ts` via `store.loadProject`. Replacing the project
-  discards unsaved work (it only lives in localStorage), so the pick turns
-  into an inline confirm rather than firing straight away.
-- `ui/replay/ReplayController.ts` (class, no Svelte): drives playback of a
-  `RunRecord`. API: `load(run)`, `play()`, `pause()`, `seek(fraction)`,
-  `setSpeed(x)`, `stop()`; steps through `events` on a rAF clock scaled by
-  speed (events replay on their recorded `t` timeline, min per-event dwell
-  ~120ms at 1×). Effects on the store: `resetDebug()` at start;
-  `port-value` → `setPortValue`; `node-start/end` → active/visited sets;
-  `call-enter` → **zoom sequence**: `fitView` on the caller node
-  (`fitView({ nodes: [callerNodeId], duration: 600, padding: 0.35 })` via a
-  camera facade the canvas registers), await it, then
-  `store.setViewStack([...stack, defId])` + fitView the subgraph;
-  `call-exit` → pop + zoom back to the caller node; `log` → append to
-  `runState.logs`; nodeSpans → `store.replayCodeLine`. Sets
-  `store.replayProject = run.projectSnapshot`, `runState.status='replay'`;
-  `stop()` restores live project + status idle. Camera facade interface
-  `ReplayCamera { focusNode(nodeId, opts): Promise<void>; fitAll(opts): Promise<void> }`
-  exported from `ui/replay/camera.ts`, registered by FlowCanvas.
-- `ui/replay/ReplayBar.svelte`: floating transport (play/pause, scrubber
-  over event index, speed 0.5/1/2/4×, step ⏭, exit ✕) shown when
-  `store.runState.status === 'replay'`.
-
-Aesthetic bar is HIGH: this should feel like an Apple-made canvas tool.
-Compact information-dense nodes (min-width ~150px), crisp 1px borders,
-subtle shadows, smooth `--dur-fast` hovers. No emoji in chrome; SF-symbol-
-style glyphs via inline SVG paths.
-
-## Integration (root files — integrator only)
-
-`src/editor/orchestrator.svelte.ts` connects everything: watches `graphVersion`
-(debounced 150ms) → codegen → typecheck → store updates + localStorage
-persist; implements AppActions (run pipeline: codegen → transpile →
-execute → stream events into store.debug/logs → save RunRecord → refresh
-summaries; replay: history.get → ReplayController). `src/editor/App.svelte` composes
-AppShell. `src/main.ts` is the composition root: it creates the adapters
-(ADR 0005) and calls `mountEditor`.
-
-## File ownership (parallel agents — stay in your lane)
-
-**Historical:** this split applied while v1 was being built by parallel
-agents. v1 shipped, so the lanes no longer bind — the map below is kept
-because it still describes which module owns what. Cross-cutting features
-(recursion was the first) legitimately touch several lanes at once; keep the
-contracts in `modeling/contracts.ts` stable and update this document with them.
-
-- modeling/* — the shared model; change it deliberately, and update this doc
-- compilation/codegen/* — Agent A
-- compilation/adapters/tsc-* — Agent B
-- execution/runtime/*, execution/adapters/worker-* — Agent C
-- execution/adapters/indexeddb-*, compilation/adapters/fflate-* — Agent D
-- library/index.ts — Agent E (extend the existing starter set; keep existing
-  ids/signatures EXACTLY as-is; seed.ts depends on them)
-- editor/ui/canvas/* — Agent F
-- editor/ui/panels/* — Agent G
-- editor/ui/chrome/*, editor/ui/replay/* — Agent H
-- editor/App.svelte, editor/orchestrator, main.ts — integrator
-
-Shared conventions: TS strict; no new npm deps; vitest for engine tests
-(`*.test.ts` next to sources); keep public APIs exactly as in contracts.ts.
+- Only an `adapters/` folder imports `typescript` (ADR 0005).
+- Only `packages/core/src/schema` imports `valibot` (ADR 0006).
+- Only the Editor imports `svelte`, `@xyflow/svelte` or `shiki`.
+- Only `src/main.ts` creates adapters.
+- A function in a context returns a `Result`. It does not throw (ADR 0006).

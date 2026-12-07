@@ -2,7 +2,7 @@
   "$schema": "https://raw.githubusercontent.com/streetsidesoftware/cspell/main/cspell.schema.json",
   "version": "0.2",
   "language": "en",
-  "files": ["**/*.{ts,svelte,js,cjs,json,css,html,md,qnt,yml}"],
+  "files": ["**/*.{ts,svelte,js,cjs,json,css,html,md,yml}"],
   "ignorePaths": [
     "node_modules/**",
     "dist/**",
