@@ -1,7 +1,6 @@
 /**
- * Design tokens — "Freeform-inspired" v1 theme: clean, polished, precise.
- * Everything visual reads from these variables so a second (sketchy) theme
- * can swap this layer later without touching components.
+ * Design tokens. Everything visual reads from these variables,
+ * so a second theme can swap this layer without a change in the components.
  */
 :root {
   /* Surfaces */
@@ -37,20 +36,6 @@
   --error: #e5484d;
   --error-soft: rgba(229, 72, 77, 0.12);
 
-  /* Execution / replay highlighting */
-  --exec-active: #ffb224;
-  --exec-active-glow: rgba(255, 178, 36, 0.45);
-  --exec-visited: rgba(10, 124, 255, 0.55);
-
-  /* Type colors (port rings, edge tints) */
-  --type-number: #0a7cff;
-  --type-string: #30a46c;
-  --type-boolean: #f5a623;
-  --type-array: #8e4ec6;
-  --type-object: #e5484d;
-  --type-function: #12a594;
-  --type-unknown: #8f8f96;
-
   /* Node card */
   --node-bg: #ffffff;
   --node-radius: 10px;
@@ -58,19 +43,9 @@
   --node-shadow-selected: 0 0 0 2px var(--accent), 0 6px 20px rgba(0, 0, 0, 0.12);
   --node-header-h: 30px;
 
-  /* Category tints (node header chips) */
-  --cat-math: #0a7cff;
-  --cat-logic: #f5a623;
-  --cat-strings: #30a46c;
-  --cat-arrays: #8e4ec6;
-  --cat-objects: #e5484d;
-  --cat-effects: #12a594;
-  --cat-project: #5b5bd6;
-
   /* Panels & chrome */
   --panel-radius: 14px;
   --panel-shadow: 0 2px 8px rgba(0, 0, 0, 0.06), 0 12px 40px rgba(0, 0, 0, 0.1);
-  --toolbar-h: 52px;
 
   /* Typography */
   --font-ui:
@@ -85,5 +60,4 @@
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --dur-fast: 140ms;
   --dur-med: 260ms;
-  --dur-zoom: 650ms; /* replay drill-in camera */
 }

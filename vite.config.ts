@@ -4,24 +4,15 @@ import { cspPlugin } from './csp';
 
 export default defineConfig({
   plugins: [svelte(), cspPlugin()],
-  worker: {
-    format: 'es',
-  },
-  optimizeDeps: {
-    include: ['typescript'],
-  },
   test: {
     coverage: {
       provider: 'v8',
       include: [
-        'packages/core/src/modeling/**',
-        'packages/core/src/compilation/**',
-        'packages/core/src/execution/**',
-        'packages/core/src/schemas/**',
         'packages/core/src/schema/**',
         'packages/core/src/analysis/**',
         'packages/core/src/comparison/**',
         'packages/convex/src/**',
+        'packages/cli/src/**',
       ],
       exclude: ['**/*.test.ts'],
       reporter: ['text-summary'],

@@ -3,33 +3,23 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "description": "The engine of CodeBlocks: modeling, compilation, execution, library and schemas. It has no UI code.",
+  "description": "The core of Codemap: schema, analysis and comparison. It has no UI code.",
   "sideEffects": false,
   "exports": {
-    "./modeling": "./src/modeling/index.ts",
-    "./compilation": "./src/compilation/index.ts",
-    "./compilation/adapters": "./src/compilation/adapters/index.ts",
-    "./execution": "./src/execution/index.ts",
-    "./execution/adapters": "./src/execution/adapters/index.ts",
-    "./execution/sandbox-policy": "./src/execution/sandbox-policy.ts",
-    "./library": "./src/library/index.ts",
-    "./schemas": "./src/schemas/index.ts",
     "./schema": "./src/schema/index.ts",
     "./analysis": "./src/analysis/index.ts",
     "./analysis/adapters": "./src/analysis/adapters/index.ts",
     "./comparison": "./src/comparison/index.ts",
-    "./testing": "./src/testing/index.ts"
+    "./testing/git-fixture": "./src/testing/git-fixture.ts"
   },
   "dependencies": {
-    "fflate": "^0.8.2",
     "typescript": "^5.7.3",
     "valibot": "^1.5.0"
   },
-  "devDependencies": {
-    "fake-indexeddb": "^6.2.7",
-    "fast-check": "^4.10.2"
-  },
   "scripts": {
     "check": "tsc --noEmit -p tsconfig.json"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7"
   }
 }

@@ -19,6 +19,9 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The golden tests of the CLI read the git history of this repository.
+          fetch-depth: 0
       - uses: actions/setup-node@v7
         with:
           node-version: 22

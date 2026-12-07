@@ -7,15 +7,15 @@
       "entry": ["csp.ts"],
       "typescript": { "config": ["tsconfig*.json"] }
     },
+    "packages/cli": {
+      "entry": ["src/main.ts"],
+      "project": ["src/**/*.ts"]
+    },
     "packages/convex": {
       "project": ["src/**/*.ts"]
     },
     "packages/core": {
-      "entry": [
-        "src/*/index.ts",
-        "src/*/adapters/index.ts",
-        "src/execution/adapters/worker-entry.ts"
-      ],
+      "entry": ["src/*/index.ts", "src/*/adapters/index.ts"],
       "project": ["src/**/*.ts"]
     }
   }
