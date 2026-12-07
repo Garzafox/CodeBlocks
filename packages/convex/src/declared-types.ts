@@ -32,6 +32,8 @@ function memberOfReference(
   ctx: TableContext,
   depth: number,
 ): ts.TypeNode | undefined {
+  const wrapped = ts.isIdentifier(type.typeName) && type.typeName.text === 'Promise';
+  if (wrapped) return memberOf(type.typeArguments?.[0], name, ctx, depth + 1);
   const declaration = symbolOf(ctx.checker, type.typeName)?.declarations?.[0];
   if (declaration && ts.isTypeAliasDeclaration(declaration)) {
     return memberOf(declaration.type, name, ctx, depth + 1);

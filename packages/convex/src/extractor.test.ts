@@ -271,3 +271,78 @@ export const map = internal.posts;`,
     expect(result.unresolvedTables).toEqual([]);
   });
 });
+
+describe('Convex tables from declared types', () => {
+  const files: Record<string, string> = {
+    'convex/lib.ts': `
+import type { Id, Doc } from './_generated/dataModel';
+import { v } from 'convex/values';
+import { mutation, query } from './_generated/server';
+
+type TaskId = Id<'tasks'>;
+interface Holder { owner: Id<'users'>; list: ReadonlyArray<Id<'tags'>> }
+type Pair = { task: Doc<'tasks'> } & { extra: number };
+
+declare function loadHolder(): Promise<Holder>;
+declare function loadPair(): Promise<Pair>;
+declare const alias: TaskId | null;
+
+export const a = mutation({
+  args: {},
+  handler: async (ctx) => {
+    await ctx.db.delete(alias!);
+    const holder = await loadHolder();
+    await ctx.db.get(holder.owner);
+    for (const tag of holder.list) await ctx.db.delete(tag);
+    const pair = await loadPair();
+    await ctx.db.patch(pair.task._id, {});
+    const ids = new Set<Id<'users'>>();
+    ids.forEach((id) => ctx.db.get(id));
+    const docs: Doc<'tags'>[] = [];
+    docs.map((doc) => ctx.db.delete(doc._id));
+    await ctx.db.get(pair.extra as never);
+  },
+});
+
+export const b = query({
+  args: { maybe: v.optional(v.id('users')), many: v.array(v.id('tags')) },
+  handler: async (ctx, args) => {
+    const rows = await ctx.db.query('tasks').take(3);
+    const first = rows.find((row) => row.done);
+    await ctx.db.get(args.maybe!);
+    return first ? await ctx.db.get(first.ownerId) : null;
+  },
+});`,
+    'convex/schema.ts': `
+import { defineSchema, defineTable } from 'convex/server';
+import { v } from 'convex/values';
+export default defineSchema({
+  tasks: defineTable(v.object({ ownerId: v.id('users'), done: v.boolean() })),
+  users: defineTable({}),
+  tags: defineTable({}),
+});`,
+  };
+  const snapshot = snapshotOf(files);
+  const edges = edgesOf(snapshot, ['read', 'write']);
+
+  it('reads ids and documents from annotations, aliases, interfaces and generics', () => {
+    expect(edges).toContain('convex/lib.ts#a -write-> tasks');
+    expect(edges).toContain('convex/lib.ts#a -read-> users');
+    expect(edges).toContain('convex/lib.ts#a -write-> tags');
+  });
+
+  it('reads the documents of a find callback and optional validators', () => {
+    expect(edges).toContain('convex/lib.ts#b -read-> users');
+    expect(edges).toContain('convex/lib.ts#b -read-> tasks');
+  });
+
+  it('reports the call whose table is unknown', () => {
+    const sources = new Map(Object.entries(files));
+    const scanned = new TsModuleScanner().scan({ sources, tsconfig: undefined });
+    if (!scanned.ok) throw new Error(scanned.error.message);
+    const result = analyzeConvex({ program: scanned.value.program, sources });
+    expect(result.unresolvedTables.map((item) => item.text)).toEqual([
+      'ctx.db.get(pair.extra as never)',
+    ]);
+  });
+});
