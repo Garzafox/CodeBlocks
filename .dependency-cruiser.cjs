@@ -14,7 +14,7 @@
  */
 
 // Every source file, in the package and in the app.
-const ALL = '^(src|packages/core/src)/';
+const ALL = '^(src|packages/(core|convex)/src)/';
 // The adapters/ folders, in the package and in the app.
 const ADAPTERS = '^(src|packages/core/src)/[^/]+/adapters/';
 
@@ -48,7 +48,7 @@ module.exports = {
       severity: 'error',
       comment:
         'The package @codeblocks/core must work without Svelte. It must not import svelte or @xyflow/svelte.',
-      from: { path: '^packages/(core|cli)/' },
+      from: { path: '^packages/(core|cli|convex)/' },
       to: { path: '^node_modules/(svelte|@xyflow/svelte)/' },
     },
     {
@@ -92,8 +92,11 @@ module.exports = {
       name: 'infrastructure-only-in-adapters',
       severity: 'error',
       comment:
-        'Only an adapters/ folder imports typescript. Test files may import them to check results.',
-      from: { path: ALL, pathNot: ['/adapters/', '\\.test\\.ts$'] },
+        'Only an adapters/ folder imports typescript. An extractor package reads the program of the compiler, so it may import typescript. Test files may import them to check results.',
+      from: {
+        path: ALL,
+        pathNot: ['/adapters/', '^packages/convex/src/', '\\.test\\.ts$'],
+      },
       to: { path: '^node_modules/(typescript)/' },
     },
     {
@@ -153,6 +156,17 @@ module.exports = {
       comment: 'Comparison may import only Analysis and Schema.',
       from: { path: '^packages/core/src/comparison/', pathNot: '\\.test\\.ts$' },
       to: { path: OTHER_CONTEXTS('comparison|analysis|schema') },
+    },
+    {
+      name: 'extractor-depends-on-analysis-and-schema-only',
+      severity: 'error',
+      comment:
+        'An extractor package may import only Analysis and Schema of the core. Test files may import the adapters to build a snapshot.',
+      from: { path: '^packages/convex/src/', pathNot: '\\.test\\.ts$' },
+      to: {
+        path: '^packages/core/src/',
+        pathNot: '^packages/core/src/(analysis|schema)/index\\.ts$',
+      },
     },
     {
       name: 'public-index-only-schema',

@@ -1,0 +1,18 @@
+{
+  "name": "@codemap/convex",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "description": "The Convex extractor of Codemap. It reads Convex functions, references and table accesses into nodes and edges.",
+  "sideEffects": false,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@codeblocks/core": "*",
+    "typescript": "^5.7.3"
+  },
+  "scripts": {
+    "check": "tsc --noEmit -p tsconfig.json"
+  }
+}

@@ -11,6 +11,9 @@
       "entry": ["src/main.ts"],
       "project": ["src/**/*.ts"]
     },
+    "packages/convex": {
+      "project": ["src/**/*.ts"]
+    },
     "packages/core": {
       "entry": ["src/*/index.ts", "src/*/adapters/index.ts"],
       "project": ["src/**/*.ts"]
