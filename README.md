@@ -1,56 +1,44 @@
-# CodeBlocks
+# Codemap
 
-A **visual dataflow programming tool**: the flow diagram *is* the program.
-Build typed dataflow graphs on an infinite canvas; the graph compiles
-one-way to TypeScript files and runs in a sandboxed Web Worker, right in
-the browser.
+Codemap shows the structure of a TypeScript code base. It answers three questions:
 
-- **Dataflow, not control flow** — nodes are typed operations with ports;
-  edges mean "this value flows into that input". Every function body is a
-  pure DAG.
-- **Real TypeScript types** — the embedded `typescript` compiler decides
-  every port type and whether an edge is allowed (assignability).
-- **Nested reusable definitions** — Figma-style components: define a
-  function as a subgraph once, drop instances anywhere, drill in with the
-  magnifier, edit-the-definition-updates-all-instances.
-- **Branching, iteration & recursion stay functional** — `select` evaluates
-  only the taken branch; `map`/`filter`/`reduce` take function references;
-  a definition may call itself (see the Fibonacci example under *Examples*).
-  No loop-back edges between nodes, ever — repetition lives in the call
-  graph, not in a body.
-- **Debugger & replay** — every port's value is inspectable after a run;
-  replay a recorded run and watch the camera zoom into nested definitions
-  while the generated code highlights in lockstep.
-- **Run history** — persisted in IndexedDB (capped, with pinning).
-- **Export** — download the generated TS project as a zip.
+1. **Diff:** what changed in the structure between two git refs?
+2. **Findings:** where does the structure have problems?
+3. **Map:** how do the parts connect across the client and the server?
+
+The repo was called CodeBlocks, a visual dataflow authoring tool.
+[ADR 0009](docs/adr/0009-convert-to-codemap.md) describes the change.
+The authoring code is at the git tag `codeblocks-authoring-final`.
+
+The repo is in transition. The core (schema, analysis, comparison) is ready.
+The browser app is an empty shell: a canvas, a code panel and a theme.
+The viewer (#22) fills it.
 
 ## Develop
 
 ```bash
 npm install
-npm run dev      # vite dev server
-npm test         # engine unit tests (vitest)
-npm run check    # svelte-check for the app, tsc for packages/core
+npm run dev        # vite dev server: the empty viewer shell
+npm test           # unit tests (vitest)
+npm run check      # svelte-check for the app, tsc for packages/core
 npm run check:all  # all checks: types, lint, imports, format, spell, unused code, tests, size
-npm run spell    # spell check with the glossary terms
-npm run build    # production build
+npm run spell      # spell check with the glossary terms
+npm run build      # production build
 ```
 
 ## Architecture
 
 See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). The words of the domain
 are in [GLOSSARY.md](GLOSSARY.md). Each folder is one bounded context with one
-public `index.ts` (see [ADR 0003](docs/adr/0003-bounded-contexts.md)).
+public `index.ts` (see [ADR 0009](docs/adr/0009-convert-to-codemap.md)).
 Infrastructure is behind service ports and `adapters/` folders
 (see [ADR 0005](docs/adr/0005-ports-and-adapters.md)).
-The engine is the npm workspace package `@codeblocks/core` in `packages/core`.
-It has no UI code. The editor app in `src/` imports it through the subpaths
-of its `exports` map (see [ADR 0008](docs/adr/0008-core-package.md)):
+The core is the npm workspace package `@codeblocks/core` in `packages/core`.
+It has no UI code (see [ADR 0008](docs/adr/0008-core-package.md)):
 
 ```
-packages/core/src/modeling     — Modeling: project, definitions, bodies, graph rules, contracts
-packages/core/src/compilation  — Compilation: codegen (graph → TS), adapters (embedded tsc, zip export)
-packages/core/src/execution    — Execution: tracing, limits; adapters (Web Worker, IndexedDB)
-packages/core/src/library      — Library: built-in node definitions (the everyday vocabulary)
-src/editor                     — Editor: store (Svelte 5 runes), orchestrator, canvas, panels, replay
+packages/core/src/schema      — Schema: the versioned JSON types and their validators
+packages/core/src/analysis    — Analysis: snapshot, area config, area map; adapters (git, TypeScript)
+packages/core/src/comparison  — Comparison: identity, moves, shims, diff
+src/editor                    — Editor: the shell of the viewer (canvas, code panel, camera)
 ```

@@ -203,4 +203,4 @@ The documents are: snapshot, area map, diff, findings and area config.
 - ADR 0001, 0003, 0004 and 0007 stay in `docs/adr` as history. Their status points to this ADR.
 - A change of a context border or of an allowed dependency is a change of this ADR.
 - A change of the default area rule changes the output, but not the schema. The PR must say so.
-- `docs/ARCHITECTURE.md` and `README.md` still describe CodeBlocks. #21 updates them when it removes the authoring features.
+- The code of the authoring features is at the git tag `codeblocks-authoring-final`.
