@@ -1,0 +1,1 @@
+export { createTanstackExtractor } from './extractor';

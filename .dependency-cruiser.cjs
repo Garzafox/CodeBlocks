@@ -14,7 +14,7 @@
  */
 
 // Every source file, in the package and in the app.
-const ALL = '^(src|packages/(core|convex)/src)/';
+const ALL = '^(src|packages/(core|convex|tanstack)/src)/';
 // The adapters/ folders, in the package and in the app.
 const ADAPTERS = '^(src|packages/core/src)/[^/]+/adapters/';
 
@@ -48,7 +48,7 @@ module.exports = {
       severity: 'error',
       comment:
         'The package @codeblocks/core must work without Svelte. It must not import svelte or @xyflow/svelte.',
-      from: { path: '^packages/(core|cli|convex)/' },
+      from: { path: '^packages/(core|cli|convex|tanstack)/' },
       to: { path: '^node_modules/(svelte|@xyflow/svelte)/' },
     },
     {
@@ -95,7 +95,7 @@ module.exports = {
         'Only an adapters/ folder imports typescript. An extractor package reads the program of the compiler, so it may import typescript. Test files may import them to check results.',
       from: {
         path: ALL,
-        pathNot: ['/adapters/', '^packages/convex/src/', '\\.test\\.ts$'],
+        pathNot: ['/adapters/', '^packages/(convex|tanstack)/src/', '\\.test\\.ts$'],
       },
       to: { path: '^node_modules/(typescript)/' },
     },
@@ -162,7 +162,7 @@ module.exports = {
       severity: 'error',
       comment:
         'An extractor package may import only Analysis and Schema of the core. Test files may import the adapters to build a snapshot.',
-      from: { path: '^packages/convex/src/', pathNot: '\\.test\\.ts$' },
+      from: { path: '^packages/(convex|tanstack)/src/', pathNot: '\\.test\\.ts$' },
       to: {
         path: '^packages/core/src/',
         pathNot: '^packages/core/src/(analysis|schema)/index\\.ts$',
